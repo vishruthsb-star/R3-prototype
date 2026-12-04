@@ -87,5 +87,5 @@ export default function ReportSteps({ onExit, onSubmitted }: { onExit: () => voi
     )
   }
 
-  return <div className="steps ui" ref={root}>{body}</div>
+  return <main className="steps ui" ref={root}>{body}</main>
 }

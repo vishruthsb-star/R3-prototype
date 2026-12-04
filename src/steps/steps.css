@@ -1,88 +1,82 @@
-/* Report steps 1-4. Layout only: colours and touch sizes come from ui/tokens.css and ui/components.css. */
-.steps{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--ui-bg)}
-.steps-scroll{flex:1;min-height:0;overflow:auto;padding:var(--ui-pad)}
-.steps-scroll header h1{font-size:26px;line-height:1.2;margin:0 0 4px}
-.steps-scroll header p{margin:4px 0}
-.steps-scroll header{margin-bottom:16px}
-.steps .ui-bottom{position:static;grid-template-columns:minmax(0,1fr) minmax(0,2fr);row-gap:0;column-gap:8px}
-.steps .ui-bottom button{text-align:center}
-.steps .ui-bottom .ui-reason{grid-column:1/-1;margin:0;font-weight:700}
-.steps .ui-bottom .ui-reason:not(:empty){margin-bottom:8px}
-.steps .ui-bottom button:disabled{opacity:.55}
-.steps .ui-toast{position:sticky;top:8px;z-index:5;font-weight:700}
-.step-card{border:2px solid var(--ui-border);border-radius:8px;padding:var(--ui-pad);margin-block:12px}
-.step-details{margin:0}
-.step-details>div{padding:8px 0;border-bottom:1px solid #dce4e8}
-.step-details>div:last-child{border-bottom:0}
-.step-details dt{font-size:15px;color:var(--ui-muted)}
-.step-details dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
-.step-call{display:flex;align-items:center;justify-content:center;margin-top:8px;text-align:center;text-decoration:none;overflow-wrap:anywhere}
-.step-none{margin-top:8px}
-.step-none .ui-tiles{grid-template-columns:1fr}
-.steps .ui-options{grid-template-columns:1fr}
-.crew-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
-.crew-list>li{display:flex;align-items:center;gap:12px;min-height:var(--ui-touch)}
-.crew-person{flex:1;min-width:0;display:grid}
-.crew-person span{color:var(--ui-muted)}
-.crew-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.crew-remove{flex:none;min-width:96px;text-align:center;border-color:var(--ui-danger);color:var(--ui-danger)}
-.crew-add{width:100%;text-align:center}
-.crew-directory>li{display:block}
-.crew-pick{width:100%;display:flex;flex-direction:column;gap:2px}
-.crew-pick:disabled{opacity:.6}
-.crew-pick em{font-style:normal;font-weight:700}
-.steps .ui-question{margin-block:12px}
-@media(max-width:359px){.crew-actions{grid-template-columns:1fr}}
-.crew-actions .ui-button{text-align:center}
+/* Report steps, Update report, Today's report and Reports. Colours and touch sizes come from ui/tokens.css. */
 
-/* Step 5: Walk the area */
-.ui-intro{font-size:18px;line-height:1.45;margin:0 0 12px}
-.walk-summary{font-weight:700;font-size:18px;margin:0 0 12px}
-.walk-na,.walk-add,.walk-link{width:100%;text-align:center;margin-bottom:12px}
-.walk-link{text-align:left;text-decoration:underline}
-.walk-list{margin:8px 0;padding-left:20px}
-.ui-section{width:100%;display:grid;gap:6px;text-align:left;min-height:var(--ui-touch);border:2px solid var(--ui-border);border-radius:8px;background:#fff;color:var(--ui-ink);padding:var(--ui-pad);margin-block:12px}
-.ui-section-detail{color:var(--ui-muted);font-weight:600}
-.walk-other{width:100%;display:grid;gap:4px}
-.walk-other span{color:var(--ui-muted);font-weight:400}
-.hazard-record{border:3px solid var(--ui-blue);border-radius:10px;padding:8px 12px 12px;background:#fff}
-.hazard-record .ui-question{border-width:1px}
-.hazard-urgency{width:100%;display:grid;gap:4px;margin:0}
-.hazard-urgency span{font-weight:400}
-.hazard-urgency[aria-checked=true] span{color:#fff}
-.walk-hazards{margin-top:16px}
-.walk-hazard{border:2px solid var(--ui-border);border-left:6px solid var(--ui-warning);border-radius:8px;padding:12px;margin-block:12px;background:#f6f9fa}
-.walk-hazard h3{margin:0 0 4px;font-size:17px}
-.walk-hazard p{margin:4px 0;overflow-wrap:anywhere}
-.ui-section br{display:none}.ui-section .ui-status{justify-self:start}
+/* Screen frame: scrolling content above a pinned action bar */
+.steps { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--ui-bg); }
+.steps-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--ui-pad); }
+.steps-scroll header { margin-bottom: 16px; }
+.steps-scroll header h1, .submitted h1 { font-size: 26px; line-height: 1.2; margin: 0 0 4px; overflow-wrap: anywhere; }
+.steps-scroll header p { margin: 4px 0; }
+.steps .ui-toast { position: sticky; top: 8px; z-index: 5; }
+.steps .ui-options { grid-template-columns: 1fr; }
+.steps .ui-question { margin-block: 12px; }
 
-/* Step 6: Review and submit, and Submitted */
-.review-list{list-style:none;margin:0;padding:0}
-.review-list>li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #dce4e8}
-.review-list>li:last-child{border-bottom:0}
-.review-edit,.flag-edit{flex:none;min-width:88px;text-align:center}
-.review-incomplete{border-color:var(--ui-danger);background:#fff7f6}
-.review-links{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px}
-.review-link{min-height:48px;padding:0;background:none;border:0;color:var(--ui-blue);font-weight:700;text-decoration:underline;text-align:left}
-.review-unsafe{border-color:var(--ui-warning);background:#fffaf0}
-.flag-group h3{margin:12px 0 4px;font-size:17px}
-.flag-group ul{margin:0;padding:0;list-style:none}
-.flag-group li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;overflow-wrap:anywhere}
-.review-photo{display:flex;align-items:center;gap:12px;margin:8px 0}
-.submitted{padding:16px}
-.submitted h1{font-size:26px;line-height:1.2;margin:0 0 12px}
-.submitted-update{width:100%;text-align:center;margin:8px 0 16px}
-.submitted-task{padding:6px 0}
+/* Cards */
+.step-card { border: 2px solid var(--ui-border); border-radius: 8px; padding: var(--ui-pad); margin-block: 12px; }
+.step-card > h2, .step-card > .ui-label { margin-top: 0; }
+.step-details { margin: 0; }
+.step-details > div { padding: 8px 0; border-bottom: 1px solid #dce4e8; }
+.step-details > div:last-child { border-bottom: 0; }
+.step-details dt { font-size: 15px; color: var(--ui-muted); }
+.step-details dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.step-call { justify-content: center; margin-top: 8px; text-align: center; overflow-wrap: anywhere; }
+.step-none { margin-top: 8px; }
+.step-none .ui-tiles { grid-template-columns: 1fr; }
 
-/* Update report, Today's report, Reports */
-.update-option{width:100%;display:grid;gap:4px;margin-bottom:8px}
-.update-option span{font-weight:400}
-.update-option[aria-checked=true] span{color:#fff}
-.update-option:disabled{opacity:.6}
-.hazard-group h3{margin:12px 0 0;font-size:17px}
-.walk-hazard.is-resolved{border-left-color:var(--ui-success);background:#f3f9f5}
-.timeline{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.timeline-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.timeline-changes{margin:4px 0 8px;padding-left:24px}
-.report-row{width:100%;display:grid;gap:2px;text-align:left}
-.report-row span{font-weight:400;color:var(--ui-muted)}
+/* Crew */
+.crew-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.crew-list > li { display: flex; align-items: center; gap: 12px; min-height: var(--ui-touch); }
+.crew-person { flex: 1; min-width: 0; display: grid; }
+.crew-person span { color: var(--ui-muted); }
+.crew-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.crew-actions .ui-button { text-align: center; }
+.crew-remove { flex: none; min-width: 96px; text-align: center; border-color: var(--ui-danger); color: var(--ui-danger); }
+.crew-add { width: 100%; text-align: center; }
+.crew-directory > li { display: block; }
+.crew-pick { width: 100%; display: flex; flex-direction: column; gap: 2px; }
+.crew-pick:disabled { opacity: .7; }
+.crew-pick em { font-style: normal; font-weight: 700; }
+
+/* Walk the area */
+.walk-summary { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
+.walk-na, .walk-add, .walk-link { width: 100%; margin-bottom: 12px; text-align: center; }
+.walk-link { text-align: left; text-decoration: underline; }
+.walk-list { margin: 8px 0; padding-left: 20px; }
+.walk-other { width: 100%; display: grid; gap: 4px; }
+.walk-other span { color: var(--ui-muted); font-weight: 400; }
+.walk-hazards { margin-top: 16px; }
+.walk-hazard { margin-block: 12px; padding: 12px; border: 2px solid var(--ui-border); border-left: 6px solid var(--ui-warning); border-radius: 8px; background: #f6f9fa; }
+.walk-hazard.is-resolved { border-left-color: var(--ui-success); background: #f3f9f5; }
+.walk-hazard h3 { margin: 0 0 4px; font-size: 17px; }
+.walk-hazard p { margin: 4px 0; overflow-wrap: anywhere; }
+
+/* Hazard record: one hazard, clearly contained */
+.hazard-record { padding: 8px 12px 12px; border: 3px solid var(--ui-blue); border-radius: 10px; background: #fff; }
+.hazard-record .ui-question { border-width: 1px; }
+.hazard-urgency { width: 100%; }
+
+/* Review and submit */
+.review-list { list-style: none; margin: 0; padding: 0; }
+.review-list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #dce4e8; }
+.review-list > li:last-child { border-bottom: 0; }
+.review-list > li > div { display: grid; gap: 6px; min-width: 0; }
+.review-edit, .flag-edit { flex: none; min-width: 88px; text-align: center; }
+.review-incomplete { border-color: var(--ui-danger); background: #fff7f6; }
+.review-links { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.review-link { min-height: var(--ui-touch); min-width: var(--ui-touch); padding: 0 4px; border: 0; background: none; color: var(--ui-ink); font-weight: 700; text-decoration: underline; text-align: left; cursor: pointer; }
+.review-unsafe { border-color: var(--ui-warning); background: #fffaf0; }
+.flag-group h3 { margin: 12px 0 4px; font-size: 17px; }
+.flag-group ul { margin: 0; padding: 0; list-style: none; }
+.flag-group li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; overflow-wrap: anywhere; }
+.review-photo { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+
+/* Today's report, Update report, Reports */
+.submitted-update { width: 100%; margin: 8px 0 16px; text-align: center; }
+.submitted-task { padding: 6px 0; }
+.update-option { width: 100%; }
+.update-option:disabled { opacity: .7; }
+.hazard-group h3 { margin: 12px 0 0; font-size: 17px; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.timeline-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.timeline-changes { margin: 4px 0 8px; padding-left: 24px; }
+.report-row { width: 100%; display: grid; gap: 2px; }
+.report-row span { color: var(--ui-muted); font-weight: 400; }

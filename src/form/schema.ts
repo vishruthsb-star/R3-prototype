@@ -1,6 +1,6 @@
 import type { Project, Trade } from './types'
 
-export type AnswerType = 'yesNoNa' | 'yesNo' | 'multiSelect' | 'option' | 'number' | 'text' | 'crewPicker'
+type AnswerType = 'yesNoNa' | 'yesNo' | 'multiSelect' | 'option' | 'number' | 'text' | 'crewPicker'
 export interface Question {
   id: string; label: string; infoText?: string; answerType: AnswerType; options?: string[]; hazardWhen?: 'yes' | 'no'; stopWork?: boolean; required?: boolean; minLength?: number
   /** Where the options come from when they are not fixed in the schema. */
@@ -96,10 +96,8 @@ walkCategories.push(
   // [RESEARCH: Session 1]
   { id: 'other', title: 'Other hazards', label: 'Other hazards', infoText: 'Found something else?', alwaysAsked: true, questions: [], mitigationChips: ['Signage', 'Barriers', 'Specific PPE', 'Housekeeping'] },
 )
-export const alwaysAskedSections = [...formSteps.filter((step) => step.alwaysAsked).map((step) => step.id), ...walkCategories.filter((category) => category.alwaysAsked).map((category) => category.id)]
 export const orderedCategories = (trade: Trade) => { const priority = walkCategories.filter((c) => c.tradePriority?.includes(trade)); return [...walkCategories.filter((c) => c.alwaysAsked), ...priority, ...walkCategories.filter((c) => !c.alwaysAsked && !priority.includes(c))] }
 
-export const totalSteps = 6
 /** Names shown in the next-step preview. Steps 1-4 come from formSteps; 5 and 6 are built in later volumes. */
 export const reportStepTitles = [...formSteps.map((step) => step.label), 'Walk the area', 'Review and submit']
 

@@ -6,7 +6,7 @@ import type { CrewMember, Flag, HazardRecord, PendingTask, Report, UpdateKind, U
 export const newSession = (today: Report): UpdateSession => ({ kind: 'menu', stage: 'menu', draft: structuredClone(today) })
 
 export const unresolvedHazards = (report: Report) => report.hazards.filter((hazard) => !hazard.resolved)
-export const openTasks = (report: Report) => report.pendingTasks.filter((task) => !task.complete)
+export const openTasks = (report: Report) => report.pendingTasks.filter((task) => !task.complete && task.groups.length > 0)
 
 /** The quick re-check after a work-area change: Access and walkways, then Lighting, air and noise. */
 export const recheckQuestions = walkAreas.filter((area) => !area.screening).flatMap((area) => area.questions.map((question) => ({ question, area })))
@@ -41,7 +41,6 @@ export const answerTaskItem = (draft: Report, taskId: string, key: string, value
   ...draft, pendingTasks: draft.pendingTasks.map((task) => task.id === taskId ? { ...task, answers: { ...task.answers, [key]: value } } : task),
 })
 export const taskGroupDone = (task: PendingTask, group: number) => taskGroupItems(task, group).every((item) => { const value = (task.answers?.[item.key] ?? '').trim(); return item.unit ? value !== '' && Number.isFinite(Number(value)) : value !== '' })
-export const taskAnswered = (task: PendingTask) => task.groups.every((_, group) => taskGroupDone(task, group))
 export const completeTask = (draft: Report, taskId: string, now = new Date()): Report => ({
   ...draft, pendingTasks: draft.pendingTasks.map((task) => task.id === taskId ? { ...task, complete: true, completedAt: now.toISOString() } : task),
 })

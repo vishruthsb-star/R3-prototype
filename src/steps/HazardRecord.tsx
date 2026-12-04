@@ -3,7 +3,7 @@ import { categoryForHazardTitle, continueReason, hazardCategoryOptions, hazardFl
 import { hazardWhoOptions, reportStepTitles, urgencyOptions } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { HazardRecord } from '../form/types'
-import { BottomActionBar, ChipPicker, FlagBanner, OptionList, PhotoPicker, QuestionCard, SegmentedAnswer, StepHeader, TextArea, ToggleTile } from '../ui/components'
+import { BottomActionBar, ChipPicker, ChoiceList, FlagBanner, OptionList, PhotoPicker, QuestionCard, SegmentedAnswer, StepHeader, TextArea, ToggleTile } from '../ui/components'
 
 /**
  * One hazard per screen (DD-13). The draft lives in the stored resume pointer, so it survives a reload.
@@ -37,14 +37,7 @@ export function HazardRecordScreen({ draft, isNew, onDraft, onCancel, onSaved, c
             <ToggleTile label="Who was told?" options={hazardWhoOptions} values={draft.notified} onChange={(next) => change({ notified: toggleNotified(draft.notified, next) })}/>
           </QuestionCard>
           <QuestionCard label="Urgency">
-            <div className="ui-options" role="radiogroup" aria-label="Urgency">
-              {urgencyOptions.map((option) => (
-                <button key={option.value} className="ui-option hazard-urgency" role="radio" aria-checked={draft.urgency === option.value} onClick={() => change({ urgency: option.value })}>
-                  <strong>{draft.urgency === option.value ? '✓ ' : ''}{option.value}</strong>
-                  <span>{option.description}</span>
-                </button>
-              ))}
-            </div>
+            <ChoiceList label="Urgency" className="ui-option hazard-urgency" choices={urgencyOptions.map((option) => ({ value: option.value, label: option.value, description: option.description }))} value={draft.urgency === 'unanswered' ? undefined : draft.urgency} onChange={(urgency) => change({ urgency: urgency as HazardRecord['urgency'] })}/>
             {draft.urgency === 'Immediate danger' && <FlagBanner heading="Flagged for review" text="Immediate danger"/>}
           </QuestionCard>
           <section className="ui-question"><PhotoPicker value={draft.photoDataURL} onChange={(photoDataURL) => change({ photoDataURL })}/></section>

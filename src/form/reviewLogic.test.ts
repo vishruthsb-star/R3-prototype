@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAnswer, approveAsLead, canSubmit, computeFlags, confirmSameCrew, continueReason, blankHazard, incompleteSections, reviewSections, saveHazard, submitReport, submitUnmet } from './logic'
+import { applyAnswer, approveAsLead, computeFlags, confirmSameCrew, continueReason, blankHazard, incompleteSections, reviewSections, saveHazard, submitReport, submitUnmet } from './logic'
 import { emptyReport, lastCrew } from './mockData'
 import { NONE_SELECTED, walkAreas } from './schema'
 import type { Report } from './types'
@@ -32,18 +32,18 @@ describe('review sections', () => {
 describe('submit gating', () => {
   it('blocks on incomplete sections and certification, in words', () => {
     const r = emptyReport()
-    expect(canSubmit(r)).toBe(false)
+    expect(submitUnmet(r)).not.toEqual([])
     expect(continueReason(submitUnmet(r))).toBe('Still needed: The 12 incomplete sections and Your certification.')
   })
   it('a complete, unflagged report needs only the certification', () => {
     expect(computeFlags(complete())).toEqual([])
     expect(submitUnmet(complete())).toEqual(['Your certification'])
-    expect(canSubmit(ready(complete()))).toBe(true)
+    expect(submitUnmet(ready(complete()))).toEqual([])
   })
   it('any flag also requires the acknowledgment', () => {
     const flagged = ready(applyAnswer(complete(), 'orientation-complete', 'no'))
     expect(submitUnmet(flagged)).toEqual(['Your agreement about the unsafe conditions'])
-    expect(canSubmit({ ...flagged, flagAcknowledgement: 'yes' })).toBe(true)
+    expect(submitUnmet({ ...flagged, flagAcknowledgement: 'yes' })).toEqual([])
   })
   it('never defaults certification or acknowledgment (DD-04)', () => {
     expect(emptyReport().certification).toBe('unanswered')

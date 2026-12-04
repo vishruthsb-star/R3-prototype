@@ -1,1 +1,28 @@
-:root{--ui-blue:#005a9c;--ui-ink:#15232d;--ui-muted:#334955;--ui-border:#60717c;--ui-bg:#fff;--ui-gap:8px;--ui-pad:16px;--ui-touch:56px;--ui-success:#17633b;--ui-warning:#805000;--ui-danger:#a51d16} .ui{font-size:17px;line-height:1.45;color:var(--ui-ink);background:var(--ui-bg)}.ui *{box-sizing:border-box}.ui button,.ui input,.ui textarea{font:inherit}.ui button:focus-visible,.ui input:focus-visible,.ui textarea:focus-visible{outline:3px solid var(--ui-blue);outline-offset:2px}
+/* Design tokens. Text colours are checked at 7:1 on the backgrounds they are used on; borders at 3:1 (DD-22). */
+:root {
+  --ui-blue: #005a9c;
+  --ui-blue-hover: #004b82;
+  --ui-ink: #15232d;
+  --ui-muted: #334955;
+  --ui-border: #60717c;
+  --ui-bg: #fff;
+  --ui-success: #124f2e;
+  --ui-warning: #6b4300;
+  --ui-danger: #8c1812;
+  --ui-success-bg: #e5f5eb;
+  --ui-warning-bg: #fff4d8;
+  --ui-danger-bg: #fde9e8;
+  --ui-neutral-bg: #e8edf0;
+  --ui-pad: 16px;
+  --ui-touch: 56px;
+  --ui-nav: 64px;
+  --ui-read: 720px;
+}
+
+.ui { font-size: 17px; line-height: 1.45; color: var(--ui-ink); background: var(--ui-bg); }
+.ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
+.ui button, .ui input, .ui textarea { font: inherit; }
+.ui :focus-visible { outline: 3px solid var(--ui-blue); outline-offset: 2px; }
+/* Headings take focus when a screen opens so screen readers start there. They are not controls, so no ring. */
+.ui [data-screen-heading]:focus { outline: none; }
+@media (forced-colors: active) { .ui :focus-visible { outline-color: Highlight; } }

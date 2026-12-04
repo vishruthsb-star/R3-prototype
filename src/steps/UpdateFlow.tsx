@@ -3,7 +3,7 @@ import { addCrewMember, blankHazard, computeFlags, continueReason, removeCrewMem
 import { crewCopy, formSteps, resolutionStarters, reviewCopy, updateOptions } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { Report, UpdateKind, UpdateSession } from '../form/types'
-import { BottomActionBar, ChipPicker, FlagBanner, NumberField, OptionList, QuestionCard, SegmentedAnswer, ToggleTile } from '../ui/components'
+import { BottomActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, QuestionCard, SegmentedAnswer, ToggleTile } from '../ui/components'
 import { answerTaskItem, commitUpdate, completeTask, crewChange, flagDiff, needsAcknowledgement, newSession, openTasks, recheckQuestions, resolveHazard, startAreaChange, taskGroupDone, taskGroupItems, unresolvedHazards, updateSummary } from '../form/update'
 import { AddPerson, CrewPanel } from './CrewPanel'
 import { FlagGroups } from './FlagGroups'
@@ -38,10 +38,10 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
 
   const header = (title: string, sub?: string) => <header><h1 data-screen-heading tabIndex={-1}>{title}</h1>{sub && <p className="ui-help">{sub}</p>}</header>
   const screen = (title: string, sub: string | undefined, content: React.ReactNode, bar: { back: () => void; next: () => void; label?: string; disabled?: boolean; reason?: string }) => (
-    <div className="steps ui" ref={root}>
+    <main className="steps ui" ref={root}>
       <div className="steps-scroll">{header(title, sub)}{content}</div>
       <BottomActionBar back="Back" label={bar.label ?? 'Next'} onBack={bar.back} onNext={bar.next} disabled={bar.disabled} reason={bar.reason}/>
-    </div>
+    </main>
   )
 
   // ---- What changed?
@@ -54,17 +54,8 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
       return set({ kind, stage: kind === 'area' ? 'pick' : kind === 'hazard' ? 'record' : kind === 'resolve' ? 'pick' : 'edit', choice: kind, index: 0, hazard: kind === 'hazard' ? blankHazard('') : undefined })
     }
     return screen('What changed?', 'Update report', (
-      <div className="ui-options" role="radiogroup" aria-label="What changed?">
-        {options.map((option) => {
-          const unavailable = option.kind === 'resolve' && !open
-          return (
-            <button key={option.kind} className="ui-option update-option" role="radio" aria-checked={session.choice === option.kind} disabled={unavailable} onClick={() => set({ choice: option.kind })}>
-              <strong>{session.choice === option.kind ? '✓ ' : ''}{option.label}</strong>
-              <span>{unavailable ? 'No open hazards to resolve' : option.description}</span>
-            </button>
-          )
-        })}
-      </div>
+      <ChoiceList label="What changed?" className="ui-option update-option" value={session.choice} onChange={(choice) => set({ choice: choice as UpdateKind })}
+        choices={options.map((option) => { const unavailable = option.kind === 'resolve' && !open; return { value: option.kind, label: option.label, disabled: unavailable, description: unavailable ? 'No open hazards to resolve' : option.description } })}/>
     ), { back: leave, next: () => session.choice && start(session.choice), disabled: !session.choice, reason: 'Choose what changed.' })
   }
 
@@ -138,10 +129,10 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   if (kind === 'hazard') {
     const hazard = session.hazard ?? blankHazard('')
     return (
-      <div className="steps ui" ref={root}>
+      <main className="steps ui" ref={root}>
         <HazardRecordScreen draft={hazard} isNew saveLabel="Next" onDraft={(next) => set({ hazard: next })} onCancel={toMenu} onSaved={() => undefined}
           commit={(saved) => editDraft((current) => saveHazard(current, saved), { hazard: saved, stage: 'save' })}/>
-      </div>
+      </main>
     )
   }
 
@@ -149,13 +140,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   if (kind === 'resolve' && stage === 'pick') {
     const hazards = unresolvedHazards(draft)
     return screen('Which hazard was resolved?', undefined, (
-      <div className="ui-options" role="radiogroup" aria-label="Which hazard was resolved?">
-        {hazards.map((hazard) => (
-          <button key={hazard.id} className="ui-option update-option" role="radio" aria-checked={session.resolveId === hazard.id} onClick={() => set({ resolveId: hazard.id })}>
-            <strong>{session.resolveId === hazard.id ? '✓ ' : ''}{hazard.category}</strong><span>{hazard.whatWhere}</span>
-          </button>
-        ))}
-      </div>
+      <ChoiceList label="Which hazard was resolved?" className="ui-option update-option" value={session.resolveId} onChange={(resolveId) => set({ resolveId })} choices={hazards.map((hazard) => ({ value: hazard.id, label: hazard.category, description: hazard.whatWhere }))}/>
     ), { back: toMenu, disabled: !session.resolveId, reason: 'Choose the hazard.', next: () => set({ stage: 'note' }) })
   }
   if (kind === 'resolve' && stage === 'note') {
@@ -168,9 +153,9 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   // ---- Crew changed
   if (kind === 'crew' && stage === 'add') {
     return (
-      <div className="steps ui" ref={root}>
+      <main className="steps ui" ref={root}>
         <AddPerson plain report={draft} onAdd={(person) => editDraft((current) => addCrewMember(current, person), { stage: 'edit' })} onBack={() => set({ stage: 'edit' })}/>
-      </div>
+      </main>
     )
   }
   if (kind === 'crew') {
@@ -197,9 +182,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   if (kind === 'task' && stage === 'pick') {
     const tasks = openTasks(draft)
     return screen('Which task?', undefined, (
-      <div className="ui-options" role="radiogroup" aria-label="Which task?">
-        {tasks.map((task) => <button key={task.id} className="ui-option update-option" role="radio" aria-checked={session.taskId === task.id} onClick={() => set({ taskId: task.id })}><strong>{session.taskId === task.id ? '✓ ' : ''}{task.title}</strong></button>)}
-      </div>
+      <ChoiceList label="Which task?" className="ui-option update-option" value={session.taskId} onChange={(taskId) => set({ taskId })} choices={tasks.map((task) => ({ value: task.id, label: task.title }))}/>
     ), { back: toMenu, disabled: !session.taskId, reason: 'Choose the task.', next: () => set({ stage: 'group', index: 0 }) })
   }
   if (kind === 'task') {
