@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ActionButton, BottomActionBar, NavButton, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
+import { ActionButton, BottomActionBar, NavButton, PrimaryActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
 
 /**
  * Development-only gallery (open /?gallery=1). Every component in components.tsx appears here in every state it can be in,
@@ -142,6 +142,7 @@ export default function Gallery() {
       <Section title="BottomActionBar">
         <State label="Ready to continue"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop}/></State>
         <State label="Blocked, with the reason (press the primary button to hear it)"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop} disabled reason="Still needed: Site, Project and 2 more."/></State>
+        <State label="One primary action (Home): Start, Continue or View"><PrimaryActionBar label="Continue report: Step 2 of 6, Crew on site today" onClick={noop}/></State>
         <State label="Live"><LiveBar/></State>
       </Section>
 

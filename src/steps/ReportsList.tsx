@@ -1,13 +1,14 @@
 import { useFormStore } from '../form/store'
 import { ActionButton } from '../ui/components'
 import { longDate } from './dates'
+import { count } from './plural'
 
 // @screen Reports (today, then previous reports) | Reports | DD-20, DD-21
 /** Reports tab (DD-20, DD-21): history only. It never starts a new report. */
 export default function ReportsList({ onOpenToday, onOpenPast }: { onOpenToday: () => void; onOpenPast: (id: string) => void }) {
   const { today, history } = useFormStore()
   const submitted = today.status !== 'draft'
-  const counts = (versions: number, hazards: number) => `${versions} ${versions === 1 ? 'version' : 'versions'} · ${hazards} ${hazards === 1 ? 'hazard' : 'hazards'}`
+  const counts = (versions: number, hazards: number) => `${count(versions, 'version')} · ${count(hazards, 'hazard')}`
   const past = [...history].sort((a, b) => b.date.localeCompare(a.date))
   return (
     <main className="final-content ui">

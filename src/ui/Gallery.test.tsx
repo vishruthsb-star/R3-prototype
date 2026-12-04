@@ -9,7 +9,7 @@ const components = Object.entries(ui).filter(([, value]) => typeof value === 'fu
 
 describe('component gallery', () => {
   it('shows every exported component', () => {
-    expect(components.length).toBeGreaterThanOrEqual(19)
+    expect(components.length).toBeGreaterThanOrEqual(20)
     for (const name of components) expect(gallerySource, `${name} is missing from the gallery`).toContain(`<${name}`)
   })
 

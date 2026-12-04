@@ -26,6 +26,14 @@ export function NavButton({ current, children, onClick }: { current: boolean; ch
 }
 
 /**
+ * Kendo: a bar with one full-width primary action, pinned directly above the bottom navigation (Home). Same bar, border and
+ * safe-area padding as BottomActionBar, so the two look alike; a Kendo Button at 56px with a centred label (DD-05, DD-20).
+ */
+export function PrimaryActionBar({ label, onClick }: { label: string; onClick: () => void }) {
+  return <div className="ui-bottom ui-bottom--single"><ActionButton primary size="large" onClick={onClick}>{label}</ActionButton></div>
+}
+
+/**
  * Keyboard behaviour for a group of role="radio" buttons: one tab stop (the checked one, or the first), arrow keys
  * move and select, disabled choices are skipped.
  */
