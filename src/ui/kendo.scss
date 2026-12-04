@@ -1,0 +1,9 @@
+// Kendo Default theme 14.9.0, component-only styles (docs/KENDO-MIGRATION-PLAN.md section 5, docs/KENDO-SPIKE-RESULTS.md "Bundle").
+// Only the components src/ui wraps are included. Each mixin brings its own dependencies and the root design tokens.
+// The spike measured this at 17.4 kB gzip against 104.5 kB for dist/all.css, with identical computed styles.
+@use '@progress/kendo-theme-default/scss/index.scss' as *;
+
+@include kendo-button--styles();
+@include kendo-textbox--styles();
+@include kendo-textarea--styles();
+@include kendo-progressbar--styles();

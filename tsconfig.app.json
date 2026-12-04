@@ -22,5 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  /* The Kendo spike (src/spike) needs premium packages the app does not depend on. It is a throwaway, not part of the app build. */
+  "exclude": ["src/spike"]
 }

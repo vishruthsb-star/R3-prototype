@@ -68,8 +68,9 @@ export async function scenario(page: Page, name: string) {
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 
 /** Fails on any axe violation, including the stricter 7:1 text contrast rule. */
-export async function axe(page: Page, label: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).options({ rules: { 'color-contrast-enhanced': { enabled: true } } }).analyze()
+export async function axe(page: Page, label: string, skipRules: string[] = []) {
+  const skipped = Object.fromEntries(skipRules.map((rule) => [rule, { enabled: false }]))
+  const results = await new AxeBuilder({ page }).withTags(TAGS).options({ rules: { 'color-contrast-enhanced': { enabled: true }, ...skipped } }).analyze()
   const found = results.violations.map((v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)
   expect.soft(found, `axe on ${label}`).toEqual([])
 }
@@ -107,8 +108,8 @@ export async function targets(page: Page, label: string) {
 }
 
 /** Axe plus the target-size check for one screen. */
-export async function audit(page: Page, label: string) {
-  await axe(page, label)
+export async function audit(page: Page, label: string, skipRules: string[] = []) {
+  await axe(page, label, skipRules)
   await targets(page, label)
 }
 

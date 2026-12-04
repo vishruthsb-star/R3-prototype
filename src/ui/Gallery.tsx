@@ -1,3 +1,161 @@
-import { useState } from 'react'
-import { BottomActionBar, ChipPicker, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, TextArea, TextField, Toast, ToggleTile } from './components'
-export default function Gallery() { const [answer, setAnswer] = useState<'yes' | 'no' | 'na' | 'unanswered'>('unanswered'); const [values, setValues] = useState<string[]>([]); const [text, setText] = useState(''); const [photo, setPhoto] = useState<string>(); return <main className="ui ui-gallery"><h1>Component gallery</h1><section><StepHeader title="Walk the area" step={5} next="Review and submit"/></section><section><h2>Answers</h2><SegmentedAnswer value={answer} onChange={setAnswer}/><SegmentedAnswer value="unanswered" onChange={setAnswer} hideNa/></section><section><h2>Choices</h2><ToggleTile options={['Hard hat', 'Safety glasses', 'Gloves']} values={values} onChange={setValues}/><OptionList options={['Data Center Site A', 'Data Center Site B']} value={values[0]} onChange={(v) => setValues([v])}/><ChipPicker options={['Signage', 'Barriers']} values={values} onChange={setValues} text={text} onTextChange={setText}/></section><section><TextField label="What and where" value={text} onChange={setText} helper="Describe the location."/><TextArea label="Plan of the day" value={text} onChange={setText} error="Example validation message"/><NumberField label="Operating voltage confirmed" value={text} onChange={setText} unit="V"/></section><section><QuestionCard label="Are there work area barriers in place?" info="Barriers help prevent access to hazards."><SegmentedAnswer value={answer} onChange={setAnswer}/></QuestionCard><FlagBanner heading="Missing PPE" text="Missing PPE: Hard hat"/></section><section><h2>Status</h2><StatusPill status="Complete"/> <StatusPill status="Not part of today’s work"/> <StatusPill status="Needs attention"/> <StatusPill status="Incomplete"/><SectionCard title="Access and walkways" status="Needs attention" onClick={() => {}}/></section><section><PhotoPicker value={photo} onChange={setPhoto}/><Toast show/></section><BottomActionBar label="Continue" back="Back" onBack={() => {}} onNext={() => {}} disabled reason="Answer 2 more questions to continue"/></main> }
+import { useState, type ReactNode } from 'react'
+import { BottomActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
+
+/**
+ * Development-only gallery (open /?gallery=1). Every component in components.tsx appears here in every state it can be in,
+ * so a restyle or a change of the underlying library can be checked by eye in one place. Fixed states use no-op handlers;
+ * the "Live" examples are interactive.
+ */
+
+type Answer = 'yes' | 'no' | 'na' | 'unanswered'
+const noop = () => undefined
+const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+const statuses = ['Complete', 'Needs attention', 'Incomplete', 'Not part of today’s work'] as const
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="gallery-section" aria-label={title}><h2>{title}</h2>{children}</section>
+}
+function State({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="gallery-state"><h3>{label}</h3>{children}</div>
+}
+
+function LiveSegmented({ hideNa }: { hideNa?: boolean }) {
+  const [value, setValue] = useState<Answer>('unanswered')
+  return <SegmentedAnswer label={hideNa ? 'Live: Yes or No' : 'Live: Yes, No or N/A'} hideNa={hideNa} value={value} onChange={setValue}/>
+}
+function LiveTiles() {
+  const [values, setValues] = useState<string[]>([])
+  return <ToggleTile label="Live: tiles" options={['Hard hat', 'Safety glasses', 'Gloves']} values={values} onChange={setValues}/>
+}
+function LiveOptions() {
+  const [value, setValue] = useState<string>()
+  return <OptionList label="Live: options" options={['Data Center Site A', 'Data Center Site B']} value={value} onChange={setValue}/>
+}
+function LiveField() {
+  const [text, setText] = useState('')
+  return <TextField label="Live: type here" value={text} onChange={setText} helper="Saves on every keystroke."/>
+}
+function LivePicker({ multiline }: { multiline?: boolean }) {
+  const [chips, setChips] = useState<string[]>([])
+  const [text, setText] = useState('')
+  return <ChipPicker multiline={multiline} chipsLabel={multiline ? 'Live: multiline examples' : 'Live: examples'} options={['Signage', 'Barriers']} values={chips} onChange={setChips} text={text} onTextChange={setText} label={multiline ? 'Live: notes' : 'Live: details'}/>
+}
+function LivePhoto() {
+  const [photo, setPhoto] = useState<string>()
+  return <PhotoPicker value={photo} onChange={setPhoto}/>
+}
+function LiveBar() {
+  const [blocked, setBlocked] = useState(true)
+  return (
+    <>
+      <BottomActionBar back="Back" label="Continue" onBack={() => setBlocked(true)} onNext={noop} disabled={blocked} reason="Still needed: Site, Project and 2 more."/>
+      <button className="ui-button" onClick={() => setBlocked((value) => !value)}>Toggle blocked</button>
+    </>
+  )
+}
+
+export default function Gallery() {
+  return (
+    <main className="ui ui-gallery">
+      <h1>Component gallery</h1>
+
+      <Section title="StepHeader">
+        <State label="Step 1 of 6"><StepHeader title="Site and project" step={1} next="Crew on site today"/></State>
+        <State label="Step 3 of 6"><StepHeader title="Plan of the day" step={3} next="PPE"/></State>
+        <State label="Step 6 of 6"><StepHeader title="Review and submit" step={6} next="Submitted"/></State>
+      </Section>
+
+      <Section title="SegmentedAnswer">
+        <State label="Yes / No / N/A: unanswered (no default)"><SegmentedAnswer label="Unanswered, three choices" value="unanswered" onChange={noop}/></State>
+        <State label="Yes selected"><SegmentedAnswer label="Yes selected" value="yes" onChange={noop}/></State>
+        <State label="No selected"><SegmentedAnswer label="No selected" value="no" onChange={noop}/></State>
+        <State label="N/A selected"><SegmentedAnswer label="N/A selected" value="na" onChange={noop}/></State>
+        <State label="Yes / No only: unanswered"><SegmentedAnswer hideNa label="Unanswered, two choices" value="unanswered" onChange={noop}/></State>
+        <State label="Yes / No only: No selected"><SegmentedAnswer hideNa label="No selected, two choices" value="no" onChange={noop}/></State>
+        <State label="Live"><LiveSegmented/><LiveSegmented hideNa/></State>
+      </Section>
+
+      <Section title="OptionList">
+        <State label="Nothing selected (no default)"><OptionList label="Options, none selected" options={['Data Center Site A', 'Data Center Site B']} onChange={noop}/></State>
+        <State label="One selected"><OptionList label="Options, one selected" options={['Data Center Site A', 'Data Center Site B']} value="Data Center Site B" onChange={noop}/></State>
+        <State label="Live"><LiveOptions/></State>
+      </Section>
+
+      <Section title="ChoiceList">
+        <State label="With descriptions, none selected"><ChoiceList label="Urgency, none selected" choices={[{ value: 'a', label: 'Routine concern', description: 'Needs correcting, no apparent immediate danger' }, { value: 'b', label: 'Prompt attention', description: 'Could expose someone if not addressed' }]} onChange={noop}/></State>
+        <State label="One selected"><ChoiceList label="Urgency, one selected" value="b" choices={[{ value: 'a', label: 'Routine concern', description: 'Needs correcting, no apparent immediate danger' }, { value: 'b', label: 'Prompt attention', description: 'Could expose someone if not addressed' }]} onChange={noop}/></State>
+        <State label="With an unavailable choice"><ChoiceList label="Update options" choices={[{ value: 'a', label: 'Plan changed', description: 'Update the plan of the day' }, { value: 'b', label: 'A hazard was resolved', description: 'No open hazards to resolve', disabled: true }]} onChange={noop}/></State>
+      </Section>
+
+      <Section title="ToggleTile">
+        <State label="None selected (no default)"><ToggleTile label="Tiles, none selected" options={['Hard hat', 'Safety glasses', 'Gloves', 'Electrical rated gloves']} values={[]} onChange={noop}/></State>
+        <State label="Some selected"><ToggleTile label="Tiles, some selected" options={['Hard hat', 'Safety glasses', 'Gloves', 'Electrical rated gloves']} values={['Hard hat', 'Gloves']} onChange={noop}/></State>
+        <State label="All selected"><ToggleTile label="Tiles, all selected" options={['Hard hat', 'Safety glasses']} values={['Hard hat', 'Safety glasses']} onChange={noop}/></State>
+        <State label="Live"><LiveTiles/></State>
+      </Section>
+
+      <Section title="TextField">
+        <State label="Empty"><TextField label="Empty field" value="" onChange={noop}/></State>
+        <State label="Filled, with helper"><TextField label="Filled field" value="Hall B Fit-out" helper="Shown under the field." onChange={noop}/></State>
+        <State label="Error"><TextField label="Field with an error" value="" error="Enter a name to add this person." onChange={noop}/></State>
+        <State label="Email type"><TextField label="Email field" type="email" autoComplete="email" value="pat@example.com" onChange={noop}/></State>
+        <State label="Live"><LiveField/></State>
+      </Section>
+
+      <Section title="TextArea">
+        <State label="Empty"><TextArea label="Empty text area" value="" onChange={noop}/></State>
+        <State label="Filled, with helper"><TextArea label="Filled text area" value="Install cable tray in Hall B" helper="If the plan changes later, use Update report." onChange={noop}/></State>
+        <State label="Error"><TextArea label="Text area with an error" value="" error="Add a short description." onChange={noop}/></State>
+      </Section>
+
+      <Section title="NumberField">
+        <State label="Empty"><NumberField label="Operating voltage confirmed" unit="V" value="" onChange={noop}/></State>
+        <State label="Filled"><NumberField label="Incident energy level identified" unit="cal/cm²" value="8.2" onChange={noop}/></State>
+      </Section>
+
+      <Section title="ChipPicker">
+        <State label="Single line, nothing chosen"><ChipPicker chipsLabel="Examples, none chosen" options={['Signage', 'Barriers']} values={[]} onChange={noop} text="" onTextChange={noop}/></State>
+        <State label="Single line, one chosen with text"><ChipPicker chipsLabel="Examples, one chosen" options={['Signage', 'Barriers']} values={['Barriers']} onChange={noop} text="Tape across the aisle" onTextChange={noop}/></State>
+        <State label="Multiline"><ChipPicker multiline label="Plan of the day" helper="If the plan changes later, use Update report." chipsLabel="Plan examples" options={['Install cable tray…', 'Pull and terminate feeders…']} values={[]} onChange={noop} text="" onTextChange={noop}/></State>
+        <State label="Live"><LivePicker/><LivePicker multiline/></State>
+      </Section>
+
+      <Section title="QuestionCard">
+        <State label="Plain"><QuestionCard label="Are there work area barriers in place?"><SegmentedAnswer label="Barriers" value="unanswered" onChange={noop}/></QuestionCard></State>
+        <State label="With an info button (tap to expand)"><QuestionCard label="Lighting, air and noise" info="Conditions in the space that make it harder or riskier to work: light, air, noise and things you could hit."><SegmentedAnswer label="Lighting" value="no" onChange={noop}/></QuestionCard></State>
+      </Section>
+
+      <Section title="StopWorkPanel and FlagBanner">
+        <State label="Stop work"><StopWorkPanel text="Did you confirm proper danger barriers and signage? Contact the PM or Safety Director before continuing."/></State>
+        <State label="Flagged for review"><FlagBanner heading="Flagged for review" text="Missing PPE: Hearing protection"/></State>
+      </Section>
+
+      <Section title="StatusPill">
+        {statuses.map((status) => <State key={status} label={status}><StatusPill status={status}/></State>)}
+      </Section>
+
+      <Section title="SectionCard">
+        {statuses.map((status) => <State key={status} label={status}><SectionCard title="Access and walkways" status={status} detail="2 of 7 answered" onClick={noop}/></State>)}
+        <State label="Without a detail line"><SectionCard title="Trenches" status="Incomplete" onClick={noop}/></State>
+      </Section>
+
+      <Section title="BottomActionBar">
+        <State label="Ready to continue"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop}/></State>
+        <State label="Blocked, with the reason (press the primary button to hear it)"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop} disabled reason="Still needed: Site, Project and 2 more."/></State>
+        <State label="Live"><LiveBar/></State>
+      </Section>
+
+      <Section title="Toast">
+        <State label="Default text"><Toast show/></State>
+        <State label="Custom text"><Toast show text="Hazard added to your report"/></State>
+        <State label="Hidden (renders nothing)"><Toast show={false}/><p className="ui-help">Nothing is shown above this line.</p></State>
+      </Section>
+
+      <Section title="PhotoPicker">
+        <State label="No photo"><PhotoPicker onChange={noop}/></State>
+        <State label="With a photo and the Remove button"><PhotoPicker value={pixel} onChange={noop}/></State>
+        <State label="Live"><LivePhoto/></State>
+      </Section>
+    </main>
+  )
+}

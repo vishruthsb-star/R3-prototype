@@ -1,6 +1,6 @@
 # Kendo migration plan: rebuilding the UI layer on the Telerik / Kendo design system
 
-**Status: plan only. No code, configuration or dependency was changed to write this.**
+**Sections 0 to 6 are the plan, written before any code changed. Section 7 records what was then built, which components are Kendo and which stayed custom, and what the migration found that the plan did not predict.**
 
 ## 0. Read this first
 
@@ -337,3 +337,95 @@ Read from `@progress/kendo-licensing` and `@progress/kendo-react-common` 16.3.0,
 **Then, in this order, running the existing suites after each step:** tokens and focus layer, then `BottomActionBar`, `SegmentedAnswer`/`ChoiceList`/`OptionList`, `ToggleTile`, `TextField`/`TextArea`/`NumberField`, `StepHeader`, `SectionCard`, bottom navigation; the eight "keep" components get the Kendo tokens only.
 
 **Acceptance for the whole migration:** `npm run build`, `npm run lint`, vitest, and all Playwright specs (accessibility at 7:1, target size and gaps, keyboard-only completion, responsive 320 to 1280px, presentation and base path, the six usability tasks) pass unchanged except for the class-based selectors noted in risk 6.
+
+
+---
+
+## 7. Migration status: what was built
+
+The UI layer in `src/ui/components.tsx` now runs on Kendo components, in the order requested. Every public prop and export is unchanged. `src/form/`, `src/steps/` and `src/App.tsx` have no diff; the screens needed no change. Reasons for every component that stayed custom are in a comment on that component and in the table below.
+
+### Order and test results
+
+`npx vitest run` and `npx playwright test` were run after each group.
+
+| Group | Components | vitest | Playwright | What had to be fixed |
+|---|---|---|---|---|
+| 1 | Buttons: `BottomActionBar`, `SectionCard`, the `QuestionCard` info button, the `PhotoPicker` Remove button | 68 / 68 | 61 / 61 | Found by eye, not by the tests: see finding 1 |
+| 2 | `TextField`, `TextArea`, `NumberField` | 68 / 68 | 61 / 61 | Found by eye: findings 3 and 4 |
+| 3 | `SegmentedAnswer` | 68 / 68 | 61 / 61 | none |
+| 4 | `ToggleTile` | 68 / 68 | 61 / 61 | Found later by a new test: finding 2 |
+| 5 | `OptionList`, `ChoiceList` | 68 / 68 | 61 / 61 | none |
+| 6 | `StepHeader` (ProgressBar); Dialog and Notification assessed | 68 / 68 | 61 / 61 | none |
+| After | Gallery rewrite, gallery tests, fixes from findings 1 to 6 | **73 / 73** | **65 / 65** | |
+
+### Which components are Kendo and which stayed custom
+
+| Component | Now | Built on | Why |
+|---|---|---|---|
+| `BottomActionBar` | **Kendo** | two Kendo `Button`s (`size="large"`, outline and primary) | Plan verdict confirmed by the spike. `aria-disabled`, never Kendo's `disabled` prop, so a blocked Continue stays focusable and explains itself. The bar container and the reason paragraph stay ours. |
+| `SectionCard` | **Kendo** | Kendo `Button` | One large tappable card. Kendo's `Card` is not interactive. |
+| `SegmentedAnswer` | **Kendo** (with our semantics) | Kendo `Button` with `role="radio"` | Kendo's `SegmentedControl` is `role="group"` with `aria-pressed`, has no gaps between segments (DD-05 needs 8px) and may not start unselected (DD-04, unverified). Our roving-tabindex hook stays, so keyboard and ARIA behavior are unchanged. |
+| `ChoiceList`, `OptionList` | **Kendo** (with our semantics) | Kendo `Button` with `role="radio"` | Kendo's `RadioGroup` radio is 20px; we need a full-width 56px card with a description. Kendo's `disabled` is correct here: an unavailable choice should leave the tab order. |
+| `ToggleTile` | **Kendo** | Kendo `Button`, `togglable` with controlled `selected` | Kendo's `ChipList` is a listbox of options (changes the announcement) and its chips are about 26px. |
+| `TextField`, `TextArea` | **Kendo** | Kendo `TextBox`, `TextArea` | `TextBox` has no label prop, so the visible `<label for>` stays ours and the inner `<input>` gets the id (DD-22). Kendo's sizes top out near 42px, so `components.css` stretches the box to 56px (DD-05). |
+| `NumberField` | **Kendo** | Kendo `TextBox` with the unit as `suffix` | Kendo's `NumericTextBox` parses, formats and commits on blur; our rule needs the raw typed string at every keystroke, such as `4.`. `inputMode="decimal"` gives the numeric keypad. |
+| `ChipPicker` | **Kendo** (composition) | `ToggleTile` + `TextField` or `TextArea` | Follows its parts. |
+| `StepHeader` | **Kendo** (the bar) | Kendo `ProgressBar` | `aria-valuetext` is not accepted as a prop, so it is set on the element through the ref; `tabIndex={-1}` removes the extra tab stop. The heading and text stay ours. |
+| `StopWorkPanel`, `FlagBanner` | **Custom**, Kendo tokens | | No alert or banner component in the pinned packages. Kendo's `Notification` is another package and a popup; these must stay in the page as `role="alert"` and `role="status"` with an icon and words (DD-19). |
+| `QuestionCard` | **Custom**, Kendo tokens (its info button is a Kendo `Button`) | | Kendo's `Card` is a plain styled div. This is a `<section>` with a label and a tested disclosure; `Card` would add nothing. |
+| `StatusPill` | **Custom**, Kendo tokens | | Kendo's `Chip` is interactive; a status is static text. The static `Badge` is in `kendo-react-indicators`, which is not a dependency. |
+| `Toast` | **Custom**, Kendo tokens | | Kendo's `Notification` is a separate package and a fixed-position, self-closing popup. This is an inline sticky confirmation in a live region the screen owns (DD-18). |
+| `PhotoPicker` | **Custom** (native file input), Kendo tokens; its Remove button is a Kendo `Button` | | Kendo's `Upload` and `FileSelect` are in another package and add UI we do not need; `capture="environment"` needs the native input. |
+
+**Result: 11 components on Kendo, 6 custom.** This is the plan's 11 wrap and 6 keep, unchanged. The seventeen are the plan's seventeen.
+
+**Dialog and Notification.** No component in `src/ui/` is, or contains, a dialog or a notification, so there is nothing to put Kendo behind. The two confirm panels in the app (the observer's "Mark other sections" and the hazard "Remove") are inline `role="alertdialog"` blocks in `src/steps/`, which this work is not allowed to change. Kendo's `Dialog` is free and checked (no license call), but a modal would change the flow. `Notification` is not adopted (see `Toast`).
+
+**Raw buttons that remain in the screens.** There are 30 hand-written `<button className="ui-button">` elements across `src/App.tsx` and `src/steps/` (not in `src/ui/`). They are styled by the same classes and tokens but are not Kendo components. Moving them needs a screen change and is outside this work. A shared `Button` export from `src/ui/` would be the way, in a later volume.
+
+### Kendo tokens
+
+`src/ui/tokens.css` now overrides Kendo's tokens (section 2) and defines our `--ui-*` names as aliases of them (`--ui-blue` is `var(--kendo-color-primary)`, `--ui-touch` is `var(--kendo-spacing-14)`, and so on), so every custom component is styled from Kendo's token layer. Four hand-picked tints (`--ui-success-bg`, `--ui-warning-bg`, `--ui-danger-bg`, `--ui-neutral-bg`) stay as hex because each was verified at 7:1 with its text color; Kendo's derived `-subtle` tints differ slightly. Replacing them is a future, measured change.
+
+### Things the plan and the spike did not predict
+
+1. **Kendo's `Button` wraps its children in `<span class="k-button-text">`.** Every rule that styled a button's children (the section cards' grid, the tiles' flex row, the option cards' title and description) silently stopped applying. The tests did not notice; screenshots did (section cards ran their title, pill and detail together). Fixed by laying out the `k-button-text` span. It also needed `justify-content: stretch` on the cards, because Kendo's `justify-content: center` made the grid shrink-wrap.
+2. **Kendo omits `aria-pressed="false"`.** It computes `aria-pressed` as `togglable ? state : (ariaPressed || undefined)`, so passing `ariaPressed={false}` renders no attribute: unselected tiles lost their toggle semantics. The Playwright suites did not notice, because `getByRole('button', { pressed: false })` also matches buttons with no `aria-pressed`. Fixed with `togglable` plus a controlled `selected`. A new gallery test counts `[aria-pressed=false]` directly.
+3. **Kendo's input wrapper clips its overflow, so our outward focus ring was cut off** on every text field (only a sliver showed). The keyboard suite asserts a computed outline exists, so it passed. Fixed with an inset ring; a new test checks the ring's geometry is inside the box.
+4. **A custom `suffix` is rendered bare**, with no `k-input-suffix` wrapper, so the planned CSS for it did not apply. The unit now has its own class.
+5. **An existing wiring bug**: with an error and no helper text, `aria-describedby` pointed at an id that did not exist (`…-help`). The error paragraph now has its own id and the description lists only elements that exist.
+6. **An existing layout flaw** that no screen had exposed: the `QuestionCard` info button touched the answers below it (0px, under DD-05's 8px). Found by auditing the gallery.
+7. **Vite's dependency scan walks `spike.html`**, which imports packages the app does not install. The failed scan made Vite skip pre-bundling for the whole dev server. `optimizeDeps.entries` now limits it to `index.html`.
+
+The lesson for the remaining volumes: role-and-name Playwright tests and computed-style checks cannot see attribute-level or visual regressions, so `src/ui/Gallery.test.tsx` and `tests/gallery.spec.ts` now guard them: every exported component appears in the gallery in every state; both axe (7:1) and the target-size audit run on the gallery; and the ARIA wiring on the Kendo-backed components is asserted attribute by attribute.
+
+### What changed in the project
+
+| | |
+|---|---|
+| Dependencies | `@progress/kendo-react-buttons`, `-inputs`, `-progressbars`, `-common` pinned at **16.3.0**, `@progress/kendo-theme-default` pinned at **14.9.0**, `sass` as a dev dependency. The spike's other packages (premium dropdowns, layout, dialogs, icons) were deliberately **not** added. |
+| Styles | `src/ui/kendo.scss` includes only the `button`, `textbox`, `textarea` and `progressbar` styles; `src/ui/tokens.css` overrides Kendo's tokens; `src/ui/components.css` adapts the Kendo markup. |
+| Config | `vite.config.ts`: `silenceDeprecations: ['if-function']` for the theme's Sass, and `optimizeDeps.entries`. `tsconfig.app.json`: `src/spike` excluded from the app's type-check. |
+| Tests | `Gallery.test.tsx` (vitest), `tests/gallery.spec.ts` (4 Playwright tests); `tests/helpers.ts` gained an optional `skipRules` argument (used once, for `heading-order` on the gallery, where `StepHeader` renders its own `<h1>`). |
+| Gallery | Rewritten: every component in every state (fixed, plus live examples). |
+
+### Bundle, measured on the real app
+
+Same method as `docs/KENDO-SPIKE-RESULTS.md` (gzip of each emitted file).
+
+| | JS raw | JS gzip | CSS raw | CSS gzip |
+|---|---|---|---|---|
+| Before (custom components) | 301.2 kB | 90.8 kB | 13.7 kB | 3.5 kB |
+| **After (Kendo, component-only styles)** | **331.6 kB** | **100.7 kB** | **158.6 kB** | **20.2 kB** |
+| Change | +30.4 kB | **+9.9 kB** | +144.9 kB | **+16.7 kB** |
+
+The CSS figure matches the spike's prediction (17.4 kB gzip for Kendo plus our 3.5 kB). With the full theme file it would have been about 108 kB gzip. The JS grew less than the spike's isolated 22 kB estimate because the app already contained code the Kendo wrappers replaced.
+
+### Not done, and open
+
+- **The spike page no longer runs.** It needs the premium and layout packages that were not added. It is excluded from the app build and type-check and can be deleted.
+- **The theme choice (Default or Meridian) was not revisited.** Everything is overridden through tokens, so it stays cheap to compare.
+- **Relative-color support in older browsers and WebKit is still untested** (spike item 4).
+- **Kendo's derived `-subtle` tints** are not used; the four hand-picked tints remain.
+- **Bottom navigation** was left as is (the spike recommends keeping it custom).

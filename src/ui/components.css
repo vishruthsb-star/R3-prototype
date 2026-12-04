@@ -19,28 +19,42 @@
   min-height: var(--ui-touch); min-width: var(--ui-touch); padding: 8px 12px; border: 2px solid var(--ui-border); border-radius: 6px;
   background: #fff; color: var(--ui-ink); text-align: left; font-weight: 600; cursor: pointer;
 }
+/* Kendo's .k-button is inline-flex, centred and nowrap. These classes keep our block layout, left alignment and wrapping. */
+.ui-button, .ui-tile, .ui-option, .ui-section { display: inline-block; white-space: normal; }
 a.ui-button { display: flex; align-items: center; text-decoration: none; }
 .ui-button[aria-checked=true], .ui-tile[aria-pressed=true], .ui-option[aria-checked=true], .ui-primary { background: var(--ui-blue) !important; color: #fff !important; border-color: var(--ui-blue) !important; }
 .ui-primary:hover { background: var(--ui-blue-hover) !important; }
-.ui-tile { display: flex; align-items: center; gap: 8px; }
+.ui-tile { display: flex; align-items: center; justify-content: flex-start; }
+/* A Kendo Button puts its children in a <span class="k-button-text">. That span is the layout box, so each pattern lays it out. */
+.ui-tile > .k-button-text { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; text-align: left; }
 .ui-icon { font-size: 20px; }
 .ui-option { display: block; }
-.ui-option > strong { display: block; }
-.ui-option > span:not([aria-hidden]) { display: block; margin-top: 4px; font-weight: 400; }
+.ui-option > .k-button-text { display: block; width: 100%; text-align: left; }
+.ui-option > .k-button-text > strong { display: block; }
+.ui-option > .k-button-text > span:not([aria-hidden]) { display: block; margin-top: 4px; font-weight: 400; }
 
 /* Fields */
-.ui-field { display: block; width: 100%; min-height: var(--ui-touch); padding: 10px; border: 2px solid var(--ui-border); border-radius: 6px; background: #fff; color: var(--ui-ink); }
-.ui-number { display: flex; align-items: center; gap: 12px; }
-.ui-number .ui-field { flex: 1; }
+/* Kendo TextBox / TextArea. The wrapper draws the 2px border as an inset shadow, so the box stays 56px; the inner input fills it,
+   because the input is what DD-05's target-size check measures. Kendo's own focus shadow is replaced by our outline (.ui :focus-visible). */
+.k-input.ui-field { display: flex; align-items: stretch; width: 100%; min-height: var(--ui-touch); padding: 0; border: 0; border-radius: 6px; background: #fff; color: var(--ui-ink); box-shadow: inset 0 0 0 2px var(--ui-border); }
+.k-input.ui-field:focus-within, .k-input.ui-field.k-focus { box-shadow: inset 0 0 0 2px var(--ui-border); }
+.k-input.ui-field .k-input-inner { flex: 1; min-width: 0; min-height: var(--ui-touch); padding: 10px; border: 0; background: transparent; color: inherit; }
+.k-textarea.ui-field .k-input-inner { min-height: 112px; }
+/* Kendo's input wrapper clips its overflow, so the global outside focus ring would be cut off on the inner input. Draw it inset instead. */
+.k-input.ui-field .k-input-inner:focus-visible { outline: 3px solid var(--ui-blue); outline-offset: -5px; }
+.k-input.ui-field.ui-number .k-input-inner { padding-inline-end: 4px; }
+.ui-unit { display: flex; flex: none; align-items: center; padding-inline: 0 12px; }
 .ui-file { display: block; width: 100%; min-height: var(--ui-touch); padding: 8px; border: 2px solid var(--ui-border); border-radius: 6px; background: #fff; color: var(--ui-ink); }
 .ui-file::file-selector-button { min-height: 40px; margin-right: 12px; padding: 0 16px; border: 2px solid var(--ui-border); border-radius: 6px; background: #fff; color: var(--ui-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .ui-photo { display: block; max-width: 160px; margin: 8px 0; }
 
 /* Cards, panels and status */
 .ui-question, .ui-section { border: 2px solid var(--ui-border); border-radius: 8px; padding: var(--ui-pad); margin-block: 12px; }
-.ui-question-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ui-question-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .ui-info { flex: none; min-width: var(--ui-touch); min-height: var(--ui-touch); border: 2px solid var(--ui-border); border-radius: 50%; background: #fff; color: var(--ui-ink); font-weight: 700; cursor: pointer; }
 .ui-section { display: grid; gap: 8px; width: 100%; min-height: var(--ui-touch); background: #fff; color: var(--ui-ink); text-align: left; cursor: pointer; }
+.ui-section { justify-content: stretch; }
+.ui-section > .k-button-text { display: grid; gap: 8px; width: 100%; text-align: left; }
 .ui-section-detail { color: var(--ui-muted); font-weight: 600; }
 .ui-panel, .ui-flag, .ui-toast { margin-top: 8px; padding: 12px; border-left: 5px solid var(--ui-warning); background: var(--ui-warning-bg); }
 .ui-stop { border-color: var(--ui-danger); background: #fff0ef; }
@@ -50,8 +64,9 @@ a.ui-button { display: flex; align-items: center; text-decoration: none; }
 .ui-attention { background: var(--ui-warning-bg); color: var(--ui-warning); }
 .ui-incomplete { background: var(--ui-danger-bg); color: var(--ui-danger); }
 .ui-skipped { background: var(--ui-neutral-bg); color: var(--ui-ink); }
-.ui-progress { height: 10px; background: #dce4e8; border-radius: 999px; }
-.ui-progress > span { display: block; height: 100%; background: var(--ui-blue); border-radius: inherit; }
+/* Kendo ProgressBar: a k-progressbar track with a k-progressbar-value fill */
+.k-progressbar.ui-progress { height: 10px; min-height: 0; border: 0; border-radius: 999px; background: #dce4e8; overflow: hidden; }
+.k-progressbar.ui-progress .k-progressbar-value { background: var(--ui-blue); border-radius: inherit; }
 
 /* Bottom action bar. A blocked primary button stays focusable and explains itself. */
 .ui-bottom {
@@ -65,3 +80,10 @@ a.ui-button { display: flex; align-items: center; text-decoration: none; }
 
 @media (max-width: 359px) { .ui-tiles { grid-template-columns: 1fr; } }
 .ui-reason:focus{outline:3px solid var(--ui-blue);outline-offset:2px}
+
+/* Component gallery (development only) */
+.gallery-section { margin-block: 24px; }
+.gallery-section > h2 { margin: 0 0 8px; font-size: 22px; }
+.gallery-state { margin-block: 12px; }
+.gallery-state > * + * { margin-top: 12px; }
+.gallery-state > h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--ui-muted); }

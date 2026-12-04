@@ -1,21 +1,42 @@
-/* Design tokens. Text colours are checked at 7:1 on the backgrounds they are used on; borders at 3:1 (DD-22). */
+/*
+ * Design tokens. Kendo's tokens are the source; the --ui-* names our CSS uses resolve through them.
+ * Text colours are checked at 7:1 on the backgrounds they are used on; borders at 3:1 (DD-22).
+ * Why each override exists: docs/KENDO-MIGRATION-PLAN.md section 2.
+ */
 :root {
-  --ui-blue: #005a9c;
-  --ui-blue-hover: #004b82;
-  --ui-ink: #15232d;
-  --ui-muted: #334955;
-  --ui-border: #60717c;
-  --ui-bg: #fff;
-  --ui-success: #124f2e;
-  --ui-warning: #6b4300;
-  --ui-danger: #8c1812;
+  /* Kendo Default 14.9.0 overrides. Its defaults fail DD-22: coral primary (white text 2.93:1), borders at 8% and 16% black (1.20:1, 1.45:1), muted text 5.74:1. */
+  --kendo-color-primary: #005a9c;
+  --kendo-color-on-app-surface: #15232d;
+  --kendo-color-subtle: #334955;
+  --kendo-color-border: #60717c;
+  --kendo-color-border-alt: #60717c;
+  --kendo-color-success: #124f2e;
+  --kendo-color-warning: #6b4300;
+  --kendo-color-error: #8c1812;
+  /* Kendo controls inherit this. At its default 14px, iOS zooms the page when an input is focused. */
+  --kendo-font-size: 1.0625rem;
+  --kendo-line-height: 1.45;
+  --kendo-border-radius-base: 0.375rem;
+
+  /* Our names, resolved through Kendo's */
+  --ui-blue: var(--kendo-color-primary);
+  --ui-blue-hover: var(--kendo-color-primary-hover);
+  --ui-ink: var(--kendo-color-on-app-surface);
+  --ui-muted: var(--kendo-color-subtle);
+  --ui-border: var(--kendo-color-border);
+  --ui-bg: var(--kendo-color-app-surface);
+  --ui-success: var(--kendo-color-success);
+  --ui-warning: var(--kendo-color-warning);
+  --ui-danger: var(--kendo-color-error);
+  /* Hand-picked tints, each verified at 7:1 with its text colour. Kendo's derived -subtle tints differ slightly, so they are not used yet. */
   --ui-success-bg: #e5f5eb;
   --ui-warning-bg: #fff4d8;
   --ui-danger-bg: #fde9e8;
   --ui-neutral-bg: #e8edf0;
-  --ui-pad: 16px;
-  --ui-touch: 56px;
-  --ui-nav: 64px;
+  /* Spacing tokens: 16px, 56px (the DD-05 touch target, exactly 14 x 0.25rem) and 64px (bottom navigation) */
+  --ui-pad: var(--kendo-spacing-4);
+  --ui-touch: var(--kendo-spacing-14);
+  --ui-nav: var(--kendo-spacing-16);
   --ui-read: 720px;
 }
 
