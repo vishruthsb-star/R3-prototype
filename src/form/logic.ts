@@ -1,5 +1,5 @@
-import { alwaysAskedSections, formSteps, walkCategories, orderedCategories as schemaOrdered } from './schema'
-import type { Answer, CrewMember, Flag, Report, Trade, Version } from './types'
+import { alwaysAskedSections, formSteps, hazardWhoOptions, otherHazardCategories, SCREENED_OUT, walkAreas, walkCategories, orderedCategories as schemaOrdered, type WalkCategory } from './schema'
+import type { Answer, CrewMember, Flag, HazardRecord, Report, Trade, Version } from './types'
 export type SectionStatus = 'complete' | 'not_today' | 'needs_attention' | 'incomplete'
 const answered = (value: unknown) => value !== undefined && value !== null && value !== 'unanswered' && (typeof value !== 'string' || value.trim() !== '') && (!Array.isArray(value) || value.length > 0)
 const sections = [...formSteps, ...walkCategories]
@@ -9,6 +9,10 @@ export const unmetRequirements = (report: Report, sectionId: string): string[] =
   const section = sections.find((item) => item.id === sectionId)
   if (!section) return []
   const unmet: string[] = []
+  const screening = (section as WalkCategory).screening
+  if (screening && !answered(report.answers[screening.id])) return [`${(section as WalkCategory).title}: part of today's work or not`] // the detail questions only appear after the screening answer (DD-02)
+  if (screening && report.answers[screening.id] === "Not part of today's work") return []
+  if (sectionId === 'other') return []
   for (const question of section.questions.filter((q) => q.required)) {
     const value = report.answers[question.id]
     if (question.answerType === 'crewPicker') {
@@ -20,7 +24,7 @@ export const unmetRequirements = (report: Report, sectionId: string): string[] =
   return unmet
 }
 export const sectionStatus = (report: Report, sectionId: string): SectionStatus => { const section = sections.find((item) => item.id === sectionId); if (!section) return 'incomplete'; const screening = 'screening' in section ? (section as { screening?: { id: string } }).screening : undefined; if (screening && report.answers[screening.id] === "Not part of today's work") return 'not_today'; if (unmetRequirements(report, sectionId).length) return 'incomplete'; const flags = computeFlags(report).filter((flag) => flag.sectionId === sectionId); return flags.length ? 'needs_attention' : 'complete' }
-export const computeFlags = (report: Report): Flag[] => { const flags: Flag[] = []; const missing = report.answers['ppe-missing']; if (Array.isArray(missing) && missing.length) flags.push({ id: 'missing-ppe', kind: 'missing_ppe', message: `Missing PPE: ${missing.join(', ')}`, sectionId: 'ppe', questionId: 'ppe-missing' }); if (report.answers['orientation-complete'] === 'no') flags.push({ id: 'orientation', kind: 'orientation', message: 'Orientation not completed', sectionId: 'site-project', questionId: 'orientation-complete' }); for (const step of formSteps) for (const question of step.questions) { if (question.id === 'orientation-complete' || !question.hazardWhen || report.answers[question.id] !== question.hazardWhen) continue; flags.push({ id: `hazard-${question.id}`, kind: 'hazard_answer', message: question.label, sectionId: step.id, questionId: question.id }) } for (const category of walkCategories) { if (category.screening && report.answers[category.screening.id] === "Not part of today's work") continue; for (const question of category.questions) { if (question.hazardWhen && report.answers[question.id] === question.hazardWhen) flags.push({ id: `hazard-${question.id}`, kind: question.stopWork ? 'stop_work' : 'hazard_answer', message: question.stopWork ? `Stop work: ${question.label}` : question.label, sectionId: category.id, questionId: question.id }) } if (category.competentPicker && report.answers[category.screening?.id ?? ''] === "Part of today's work" && !(report.competentPeople[category.competentPicker.id] ?? []).length) flags.push({ id: `competent-${category.id}`, kind: 'competent_person', message: category.competentPicker.flag, sectionId: category.id }) } for (const hazard of report.hazards) { if (hazard.urgency === 'Immediate danger') flags.push({ id: `immediate-${hazard.id}`, kind: 'immediate_danger', message: 'Immediate danger', sectionId: 'walk' }); if (hazard.canMitigate === 'no') flags.push({ id: `mitigate-${hazard.id}`, kind: 'cannot_mitigate', message: "Can't be fully mitigated", sectionId: 'walk' }) } return flags }
+export const computeFlags = (report: Report): Flag[] => { const flags: Flag[] = []; const missing = report.answers['ppe-missing']; if (Array.isArray(missing) && missing.length) flags.push({ id: 'missing-ppe', kind: 'missing_ppe', message: `Missing PPE: ${missing.join(', ')}`, sectionId: 'ppe', questionId: 'ppe-missing' }); if (report.answers['orientation-complete'] === 'no') flags.push({ id: 'orientation', kind: 'orientation', message: 'Orientation not completed', sectionId: 'site-project', questionId: 'orientation-complete' }); for (const step of formSteps) for (const question of step.questions) { if (question.id === 'orientation-complete' || !question.hazardWhen || report.answers[question.id] !== question.hazardWhen) continue; flags.push({ id: `hazard-${question.id}`, kind: 'hazard_answer', message: question.label, sectionId: step.id, questionId: question.id }) } for (const category of walkCategories) { if (category.screening && report.answers[category.screening.id] === "Not part of today's work") continue; for (const question of category.questions) { if (question.hazardWhen && report.answers[question.id] === question.hazardWhen) flags.push({ id: `hazard-${question.id}`, kind: question.stopWork ? 'stop_work' : 'hazard_answer', message: question.stopWork ? `Stop work: ${question.label}` : question.label, sectionId: category.id, questionId: question.id }) } if (category.competentPicker && report.answers[category.screening?.id ?? ''] === "Part of today's work" && !(report.competentPeople[category.competentPicker.id] ?? []).some((id) => report.crew.some((member) => member.id === id))) flags.push({ id: `competent-${category.id}`, kind: 'competent_person', message: category.competentPicker.flag, sectionId: category.id }) } for (const hazard of report.hazards) { if (hazard.urgency === 'Immediate danger') flags.push({ id: `immediate-${hazard.id}`, kind: 'immediate_danger', message: 'Immediate danger', sectionId: 'walk' }); if (hazard.canMitigate === 'no') flags.push({ id: `mitigate-${hazard.id}`, kind: 'cannot_mitigate', message: "Can't be fully mitigated", sectionId: 'walk' }) } return flags }
 export const canSubmit = (report: Report) => alwaysAskedSections.every((id) => { const status = sectionStatus(report, id); return status === 'complete' || status === 'needs_attention' }) && report.certification === 'yes' && (!computeFlags(report).length || report.flagAcknowledgement === 'yes')
 /** Index (0-3) of the first daily step that still needs answers, or 4 (Walk the area) once all four are complete. */
 export const firstIncompleteFormStep = (report: Report) => { const index = formSteps.findIndex((step) => sectionStatus(report, step.id) === 'incomplete'); return index === -1 ? formSteps.length : index }
@@ -51,3 +55,56 @@ export const telHref = (text: string) => { const digits = text.replace(/\D/g, ''
 
 /** The sentence under a disabled Continue button. */
 export const continueReason = (unmet: string[]) => !unmet.length ? '' : unmet.length <= 2 ? `Still needed: ${unmet.join(' and ')}.` : `Still needed: ${unmet.slice(0, 2).join(', ')} and ${unmet.length - 2} more.`
+
+// ---- Step 5: Walk the area ----
+export type CategoryStatus = SectionStatus
+/** Areas in the user's trade order (DD-06). All stay visible. Other hazards is a separate card, not an area. */
+export const walkAreasFor = (trade: Trade) => orderedCategories(trade).filter((category) => category.id !== 'other')
+export const categoryItems = (category: WalkCategory) => [...(category.screening ? [category.screening] : []), ...category.questions]
+/** "x of y answered" for one area. Not part of today's work has nothing more to answer. */
+export const categoryProgress = (report: Report, category: WalkCategory) => {
+  const items = categoryItems(category)
+  return { answered: items.filter((item) => answered(report.answers[item.id])).length, total: items.length, skipped: !!category.screening && report.answers[category.screening.id] === SCREENED_OUT }
+}
+export const areasDone = (report: Report, trade: Trade) => walkAreasFor(trade).filter((category) => sectionStatus(report, category.id) !== 'incomplete').length
+export const areasRemaining = (report: Report, trade: Trade) => walkAreasFor(trade).filter((category) => sectionStatus(report, category.id) === 'incomplete').map((category) => category.title)
+/** True when the answers for this area include one that matches hazardWhen. Drives the mitigation field. */
+export const hasHazardAnswer = (report: Report, category: WalkCategory) => !!category.questions.some((question) => question.hazardWhen && report.answers[question.id] === question.hazardWhen)
+export const mitigationKeys = (categoryId: string) => ({ chips: `${categoryId}-mitigation-chips`, text: `${categoryId}-mitigation-text` })
+
+/** Observers can opt in to marking the not-yet-answered screened areas as not part of today's work (DD-07). Always-asked areas stay. */
+export const observerSkippable = (report: Report, trade: Trade) => walkAreasFor(trade).filter((category) => category.screening && !answered(report.answers[category.screening.id]))
+export const markNotApplicable = (report: Report, categoryIds: string[]): Report => {
+  const answers = { ...report.answers }
+  for (const category of walkAreas) if (categoryIds.includes(category.id) && category.screening) answers[category.screening.id] = SCREENED_OUT
+  return { ...report, answers }
+}
+
+export const toggleCompetent = (report: Report, pickerId: string, personIds: string[]): Report => ({ ...report, competentPeople: { ...report.competentPeople, [pickerId]: personIds } })
+
+// ---- Hazard records (section 5.9) ----
+export const hazardCategoryOptions = [...walkAreas.map((category) => category.title), ...otherHazardCategories]
+export const hazardsForCategory = (report: Report, category: WalkCategory) => category.id === 'other' ? report.hazards.filter((hazard) => !walkAreas.some((area) => area.title === hazard.category)) : report.hazards.filter((hazard) => hazard.category === category.title)
+export const categoryForHazardTitle = (title: string) => walkAreas.find((area) => area.title === title) ?? walkCategories.find((category) => category.id === 'other')!
+/** A new record. Nothing is preset except the category the user opened it from; urgency and the rest start unanswered (DD-04). */
+export const blankHazard = (category = ''): HazardRecord => ({ id: crypto.randomUUID(), category, whatWhere: '', mitigationChips: [], mitigationText: '', canMitigate: 'unanswered', notified: [], urgency: 'unanswered' })
+export const hazardUnmet = (hazard: HazardRecord): string[] => {
+  const unmet: string[] = []
+  if (!hazard.category) unmet.push('Category')
+  if (!hazard.whatWhere.trim()) unmet.push('What and where')
+  if (!hazard.mitigationChips.length && !hazard.mitigationText.trim()) unmet.push('How it is being handled')
+  if (hazard.canMitigate === 'unanswered' || hazard.canMitigate === 'na') unmet.push('Can it be fully mitigated')
+  if (!hazard.notified.length) unmet.push('Who was told')
+  if (hazard.urgency === 'unanswered') unmet.push('Urgency')
+  return unmet
+}
+/** "Nobody yet" cannot be combined with named people. */
+export const toggleNotified = (current: string[], next: string[]) => {
+  const added = next.find((item) => !current.includes(item))
+  const nobody = hazardWhoOptions[hazardWhoOptions.length - 1]
+  if (added === nobody) return [nobody]
+  return next.filter((item) => item !== nobody)
+}
+export const hazardFlagTexts = (hazard: HazardRecord) => [...(hazard.urgency === 'Immediate danger' ? ['Immediate danger'] : []), ...(hazard.canMitigate === 'no' ? ["Can't be fully mitigated"] : [])]
+export const saveHazard = (report: Report, hazard: HazardRecord): Report => ({ ...report, hazards: report.hazards.some((item) => item.id === hazard.id) ? report.hazards.map((item) => item.id === hazard.id ? hazard : item) : [...report.hazards, hazard] })
+export const removeHazard = (report: Report, hazardId: string): Report => ({ ...report, hazards: report.hazards.filter((item) => item.id !== hazardId) })

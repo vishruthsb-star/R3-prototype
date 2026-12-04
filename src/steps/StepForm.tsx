@@ -46,7 +46,7 @@ function FlagsFor({ flags, questionId }: { flags: Flag[]; questionId: string }) 
   return <>{flags.filter((flag) => flag.questionId === questionId).map((flag) => <FlagBanner key={flag.id} heading="Flagged for review" text={flag.message}/>)}</>
 }
 
-function Field({ question, report, siteOptions, onAnswer }: { question: Question } & Pick<StepFormProps, 'report' | 'siteOptions' | 'onAnswer'>) {
+export function Field({ question, report, siteOptions, onAnswer }: { question: Question } & Pick<StepFormProps, 'report' | 'siteOptions' | 'onAnswer'>) {
   const value = report.answers[question.id]
 
   if (question.answerType === 'yesNo' || question.answerType === 'yesNoNa') {

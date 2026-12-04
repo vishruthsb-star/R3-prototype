@@ -1,10 +1,10 @@
 import { createContext, createElement, useContext, useEffect, useMemo, useState } from 'react'
 import { demoProfile, emptyReport, lastCrew, previousReports } from './mockData'
-import type { Profile, Report } from './types'
+import type { HazardRecord, Profile, Report } from './types'
 const key = 'site-safety-final-v1'
 type Scenario = 'fresh' | 'in-progress' | 'submitted' | 'observer' | 'first-run'
 /** Where the user is inside the daily report, so leaving and coming back resumes on the same screen. */
-export interface Resume { screen: 'step' | 'add-person'; step: number }
+export interface Resume { screen: 'step' | 'add-person' | 'walk-overview' | 'walk-category' | 'hazard-record'; step: number; categoryId?: string; hazardId?: string; returnTo?: 'overview' | 'category'; draft?: HazardRecord }
 interface Store { profile: Profile; today: Report; history: Report[]; resume: Resume | null; setResume: (resume: Resume | null) => void; setProfile: (update: Profile | ((profile: Profile) => Profile)) => void; setToday: (update: Report | ((report: Report) => Report)) => void; resetDemo: () => void; loadScenario: (name: Scenario) => void }
 const StoreContext = createContext<Store | null>(null)
 const make = (name: Scenario) => { const profile = structuredClone(demoProfile); const today = emptyReport(); const history = structuredClone(previousReports); if (name === 'observer') profile.role = 'Observer'; if (name === 'first-run') profile.signedUp = false; if (name === 'in-progress') { today.answers['site'] = profile.defaultSites[0]; today.answers['project'] = 'Hall B Fit-out'; today.answers['vehicle-access'] = 'Standard access & parking'; today.answers['orientation-complete'] = 'yes'; today.crew = structuredClone(lastCrew) } if (name === 'submitted') { today.status = 'submitted'; today.crew = structuredClone(lastCrew); today.hazards = [{ id: 'arc', category: 'Arc flash', whatWhere: 'Arc flash boundary at switchgear', mitigationChips: ['Barriers'], mitigationText: 'Boundary posted.', canMitigate: 'no', notified: ['My lead'], urgency: 'Prompt attention' }, { id: 'walkway', category: 'Access and walkways', whatWhere: 'Loose floor tile at rack row 14', mitigationChips: ['Barriers'], mitigationText: 'Marked.', canMitigate: 'yes', notified: ['Project manager'], urgency: 'Routine concern' }]; today.pendingTasks = [{ id: 'arc-entry', title: 'Complete before entering the arc flash boundary', sectionId: 'arc-flash', groups: [], complete: false }] } return { profile, today, history, resume: null as Resume | null } }

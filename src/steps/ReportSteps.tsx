@@ -7,6 +7,7 @@ import type { Answer, CrewMember } from '../form/types'
 import { BottomActionBar, StepHeader, Toast } from '../ui/components'
 import { AddPerson } from './CrewPanel'
 import { StepForm } from './StepForm'
+import WalkArea from './WalkArea'
 import './steps.css'
 
 const NOTICE_MS = 4000
@@ -21,8 +22,8 @@ export default function ReportSteps({ onExit }: { onExit: () => void }) {
   const root = useRef<HTMLDivElement>(null)
 
   const view = resume ?? { screen: 'step' as const, step: firstIncompleteFormStep(today) }
-  const index = Math.min(Math.max(view.step, 0), formSteps.length)
-  const screen = index === 1 ? view.screen : 'step'
+  const index = Math.min(Math.max(view.step, 0), formSteps.length + 1)
+  const screen = index === 1 || index === formSteps.length ? view.screen : 'step'
 
   const go = (step: number) => { setNotice(null); setResume({ screen: 'step', step }) }
   const announce = (text: string) => setNotice(text)
@@ -51,15 +52,17 @@ export default function ReportSteps({ onExit }: { onExit: () => void }) {
   let body
   if (screen === 'add-person') {
     body = <AddPerson report={today} onAdd={addPerson} onBack={() => go(1)}/>
-  } else if (index >= formSteps.length) {
-    // Walk the area and Review are built in later volumes. Earlier answers stay saved.
+  } else if (index === formSteps.length) {
+    body = <WalkArea onBack={() => go(formSteps.length - 1)} onReview={() => go(formSteps.length + 1)}/>
+  } else if (index > formSteps.length) {
+    // Review and submit is built in a later volume. Everything entered so far stays saved.
     body = (
       <>
         <div className="steps-scroll">
-          <StepHeader title={reportStepTitles[index]} step={index + 1} next={reportStepTitles[index + 1]}/>
+          <StepHeader title={reportStepTitles[index]} step={index + 1} next="Submitted"/>
           <p className="ui-help">This step is built in the next volume. Your answers so far are saved.</p>
         </div>
-        <BottomActionBar back="Back" label="Continue" onBack={() => go(formSteps.length - 1)} onNext={() => undefined} disabled reason="Walk the area is not available yet."/>
+        <BottomActionBar back="Back" label="Submit" onBack={() => go(formSteps.length)} onNext={() => undefined} disabled reason="Review and submit is not available yet."/>
       </>
     )
   } else {

@@ -34,3 +34,24 @@
 .steps .ui-question{margin-block:12px}
 @media(max-width:359px){.crew-actions{grid-template-columns:1fr}}
 .crew-actions .ui-button{text-align:center}
+
+/* Step 5: Walk the area */
+.ui-intro{font-size:18px;line-height:1.45;margin:0 0 12px}
+.walk-summary{font-weight:700;font-size:18px;margin:0 0 12px}
+.walk-na,.walk-add,.walk-link{width:100%;text-align:center;margin-bottom:12px}
+.walk-link{text-align:left;text-decoration:underline}
+.walk-list{margin:8px 0;padding-left:20px}
+.ui-section{width:100%;display:grid;gap:6px;text-align:left;min-height:var(--ui-touch);border:2px solid var(--ui-border);border-radius:8px;background:#fff;color:var(--ui-ink);padding:var(--ui-pad);margin-block:12px}
+.ui-section-detail{color:var(--ui-muted);font-weight:600}
+.walk-other{width:100%;display:grid;gap:4px}
+.walk-other span{color:var(--ui-muted);font-weight:400}
+.hazard-record{border:3px solid var(--ui-blue);border-radius:10px;padding:8px 12px 12px;background:#fff}
+.hazard-record .ui-question{border-width:1px}
+.hazard-urgency{width:100%;display:grid;gap:4px;margin:0}
+.hazard-urgency span{font-weight:400}
+.hazard-urgency[aria-checked=true] span{color:#fff}
+.walk-hazards{margin-top:16px}
+.walk-hazard{border:2px solid var(--ui-border);border-left:6px solid var(--ui-warning);border-radius:8px;padding:12px;margin-block:12px;background:#f6f9fa}
+.walk-hazard h3{margin:0 0 4px;font-size:17px}
+.walk-hazard p{margin:4px 0;overflow-wrap:anywhere}
+.ui-section br{display:none}.ui-section .ui-status{justify-self:start}
