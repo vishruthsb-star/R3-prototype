@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kendo spike (throwaway)</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Throwaway entry for docs/KENDO-SPIKE-RESULTS.md. Open /R3-prototype/spike.html?kendo-spike=1. Not part of the app build. -->
+    <script type="module">
+      import { createRoot } from 'react-dom/client'
+      import { createElement } from 'react'
+      import KendoSpike from '/src/spike/KendoSpike.tsx'
+      createRoot(document.getElementById('root')).render(createElement(KendoSpike))
+    </script>
+  </body>
+</html>
