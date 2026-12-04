@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '@progress/kendo-react-buttons'
 import { TextArea as KendoTextArea, TextBox } from '@progress/kendo-react-inputs'
 import { ProgressBar, type ProgressBarHandle } from '@progress/kendo-react-progressbars'
@@ -6,6 +6,24 @@ import './kendo.scss'
 import './components.css'
 
 type YN = 'yes' | 'no' | 'na' | 'unanswered'
+
+/**
+ * Kendo: the button every screen uses for an action that is not an answer (Edit, Remove, Add, Update report, ...).
+ * It is a Kendo Button with our look (.ui-button: 56px target, 2px border). `primary` is the one filled action on a screen.
+ * Screens used to hand-build these as <button className="ui-button">; one component keeps their size, focus ring and Kendo
+ * markup identical everywhere. Everything else a Kendo Button accepts (aria-*, disabled, fillMode, rounded) passes through.
+ */
+export function ActionButton({ primary = false, className = '', ...props }: ComponentProps<typeof Button> & { primary?: boolean }) {
+  return <Button className={`ui-button${primary ? ' ui-primary' : ''}${className ? ` ${className}` : ''}`} themeColor={primary ? 'primary' : undefined} {...props}/>
+}
+
+/**
+ * Kendo: one tab of the primary navigation (bottom bar on phones, left rail from 900px). A Kendo Button (not fillMode="flat": that mode forces its background and shadow with !important, which would block the current-tab bar); the current tab
+ * is exposed with aria-current="page" and shown with a bar and bold text, not colour alone (DD-20, DD-22).
+ */
+export function NavButton({ current, children, onClick }: { current: boolean; children: ReactNode; onClick: () => void }) {
+  return <Button className="ui-nav-item" aria-current={current ? 'page' : undefined} onClick={onClick}>{children}</Button>
+}
 
 /**
  * Keyboard behaviour for a group of role="radio" buttons: one tab stop (the checked one, or the first), arrow keys

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { computeFlags, formatTime, hazardCategoryOptions } from '../form/logic'
 import { reviewCopy } from '../form/schema'
 import type { HazardRecord, Report } from '../form/types'
-import { Toast } from '../ui/components'
+import { ActionButton, Toast } from '../ui/components'
 import { FlagGroups } from './FlagGroups'
 
 const statusWords = { draft: 'Not submitted yet', awaiting_lead_review: 'Waiting for lead review', submitted: 'Submitted' } as const
@@ -41,9 +41,9 @@ function Timeline({ report }: { report: Report }) {
         const expanded = open === version.number
         return (
           <li key={version.number}>
-            <button className="ui-button timeline-row" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : version.number)}>
+            <ActionButton className="timeline-row" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : version.number)}>
               <span>Version {version.number} · {formatTime(version.timestamp)} · {version.summary}</span><span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-            </button>
+            </ActionButton>
             {expanded && <ul className="timeline-changes">{(version.changes?.length ? version.changes : [version.summary]).map((change, i) => <li key={i}>{change}</li>)}</ul>}
           </li>
         )
@@ -68,15 +68,15 @@ export default function ReportView({ report, readOnly = false, notice, title, on
 
   return (
     <main className="final-content submitted ui">
-      {onBack && <button className="ui-button" onClick={onBack}>Back to Reports</button>}
+      {onBack && <ActionButton onClick={onBack}>Back to Reports</ActionButton>}
       <h1 data-screen-heading tabIndex={-1}>{title}</h1>
       <div aria-live="polite">{notice && <Toast show text={notice}/>}</div>
       <p><strong>{readOnly ? 'Read only · ' : ''}{statusWords[report.status]}</strong>{last ? ` · Last updated ${formatTime(last.timestamp)}` : ''}</p>
-      {!readOnly && onUpdate && <button className="ui-button ui-primary submitted-update" onClick={onUpdate}>Update report</button>}
+      {!readOnly && onUpdate && <ActionButton primary className="submitted-update" onClick={onUpdate}>Update report</ActionButton>}
       {!readOnly && waiting && onApprove && (
         <section className="step-card">
           <p>Your lead has not approved this report yet.</p>
-          <button className="ui-button" onClick={onApprove}>{reviewCopy.approve} (demo only)</button>
+          <ActionButton onClick={onApprove}>{reviewCopy.approve} (demo only)</ActionButton>
         </section>
       )}
       {!readOnly && <p className="ui-help">This demo does not send reports to anyone.</p>}

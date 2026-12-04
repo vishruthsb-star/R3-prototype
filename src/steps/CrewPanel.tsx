@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { employeeDirectory, lastCrew } from '../form/mockData'
 import { crewCopy, outsidePersonFields, reportStepTitles, type Question } from '../form/schema'
 import type { CrewMember, Report } from '../form/types'
-import { BottomActionBar, StepHeader, TextField } from '../ui/components'
+import { ActionButton, BottomActionBar, StepHeader, TextField } from '../ui/components'
 
 export interface CrewActions {
   confirmSame: () => void
@@ -29,8 +29,8 @@ export function CrewPanel({ question, report, actions }: { question: Question; r
             {lastCrew.map((person) => <li key={person.id}><PersonLine person={person}/></li>)}
           </ul>
           <div className="crew-actions">
-            <button className="ui-button ui-primary" onClick={actions.confirmSame}>{crewCopy.confirmYes}</button>
-            <button className="ui-button" onClick={actions.edit}>{crewCopy.edit}</button>
+            <ActionButton primary onClick={actions.confirmSame}>{crewCopy.confirmYes}</ActionButton>
+            <ActionButton onClick={actions.edit}>{crewCopy.edit}</ActionButton>
           </div>
         </section>
       )}
@@ -43,11 +43,11 @@ export function CrewPanel({ question, report, actions }: { question: Question; r
             {report.crew.map((person) => (
               <li key={person.id}>
                 <PersonLine person={person}/>
-                <button className="ui-button crew-remove" aria-label={`${crewCopy.remove} ${person.name}`} onClick={() => actions.remove(person)}>{crewCopy.remove}</button>
+                <ActionButton className="crew-remove" aria-label={`${crewCopy.remove} ${person.name}`} onClick={() => actions.remove(person)}>{crewCopy.remove}</ActionButton>
               </li>
             ))}
           </ul>
-          <button className="ui-button crew-add" onClick={actions.add}>{crewCopy.add}</button>
+          <ActionButton className="crew-add" onClick={actions.add}>{crewCopy.add}</ActionButton>
         </section>
       )}
     </>
@@ -92,10 +92,10 @@ export function AddPerson({ report, onAdd, onBack, plain = false }: { report: Re
             const already = report.crew.some((member) => member.id === person.id)
             return (
               <li key={person.id}>
-                <button className="ui-button crew-pick" disabled={already} onClick={() => onAdd(person)}>
+                <ActionButton className="crew-pick" disabled={already} onClick={() => onAdd(person)}>
                   <PersonLine person={person}/>
                   {already && <em>Already in your report</em>}
-                </button>
+                </ActionButton>
               </li>
             )
           })}

@@ -1,7 +1,7 @@
 import { computeFlags, continueReason, reviewSections, sectionStatus, submitReport, submitUnmet, incompleteSections } from '../form/logic'
 import { reviewCopy } from '../form/schema'
 import { useFormStore } from '../form/store'
-import { BottomActionBar, PhotoPicker, StatusPill, StepHeader, TextArea, Toast, ToggleTile } from '../ui/components'
+import { ActionButton, BottomActionBar, PhotoPicker, StatusPill, StepHeader, TextArea, Toast, ToggleTile } from '../ui/components'
 import { FlagGroups } from './FlagGroups'
 import { statusPillText } from './statusText'
 
@@ -31,7 +31,7 @@ export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice
             {sections.map((section) => (
               <li key={section.id}>
                 <div><strong>{section.title}</strong><br/><StatusPill status={statusPillText[sectionStatus(today, section.id)]}/></div>
-                <button className="ui-button review-edit" aria-label={`Edit ${section.title}`} onClick={() => onEdit(section.id)}>Edit</button>
+                <ActionButton className="review-edit" aria-label={`Edit ${section.title}`} onClick={() => onEdit(section.id)}>Edit</ActionButton>
               </li>
             ))}
           </ul>
@@ -41,7 +41,7 @@ export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice
           <section className="step-card review-incomplete" role="alert">
             <p><strong>{reviewCopy.incomplete}</strong></p>
             <ul className="review-links">
-              {incomplete.map((section) => <li key={section.id}><button className="review-link" onClick={() => onEdit(section.id)}>{section.title}</button></li>)}
+              {incomplete.map((section) => <li key={section.id}><ActionButton fillMode="link" className="review-link" onClick={() => onEdit(section.id)}>{section.title}</ActionButton></li>)}
             </ul>
           </section>
         )}
@@ -60,7 +60,7 @@ export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice
         <section className="ui-question" aria-label="Photos">
           <strong className="ui-label">Photos (optional)</strong>
           {photos.map((photo, index) => (
-            <div key={index} className="review-photo"><img className="ui-photo" src={photo} alt={`Photo ${index + 1}`}/><button className="ui-button" onClick={() => setToday((report) => ({ ...report, photos: (report.photos ?? []).filter((_, i) => i !== index) }))}>Remove photo {index + 1}</button></div>
+            <div key={index} className="review-photo"><img className="ui-photo" src={photo} alt={`Photo ${index + 1}`}/><ActionButton onClick={() => setToday((report) => ({ ...report, photos: (report.photos ?? []).filter((_, i) => i !== index) }))}>Remove photo {index + 1}</ActionButton></div>
           ))}
           <PhotoPicker key={photos.length} onChange={(photo) => photo && setToday((report) => ({ ...report, photos: [...(report.photos ?? []), photo] }))}/>
         </section>

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { BottomActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
+import { ActionButton, BottomActionBar, NavButton, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
 
 /**
  * Development-only gallery (open /?gallery=1). Every component in components.tsx appears here in every state it can be in,
@@ -49,7 +49,7 @@ function LiveBar() {
   return (
     <>
       <BottomActionBar back="Back" label="Continue" onBack={() => setBlocked(true)} onNext={noop} disabled={blocked} reason="Still needed: Site, Project and 2 more."/>
-      <button className="ui-button" onClick={() => setBlocked((value) => !value)}>Toggle blocked</button>
+      <ActionButton onClick={() => setBlocked((value) => !value)}>Toggle blocked</ActionButton>
     </>
   )
 }
@@ -143,6 +143,16 @@ export default function Gallery() {
         <State label="Ready to continue"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop}/></State>
         <State label="Blocked, with the reason (press the primary button to hear it)"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop} disabled reason="Still needed: Site, Project and 2 more."/></State>
         <State label="Live"><LiveBar/></State>
+      </Section>
+
+      <Section title="ActionButton and NavButton">
+        <State label="ActionButton: default"><ActionButton onClick={noop}>Edit</ActionButton></State>
+        <State label="ActionButton: primary"><ActionButton primary onClick={noop}>Update report</ActionButton></State>
+        <State label="ActionButton: disabled"><ActionButton disabled onClick={noop}>Already in your report</ActionButton></State>
+        <State label="ActionButton: link style"><ActionButton fillMode="link" className="review-link" onClick={noop}>Site and project</ActionButton></State>
+        <State label="NavButton: the second tab is current">
+          <nav className="final-nav" aria-label="Navigation example"><NavButton current={false} onClick={noop}>Home</NavButton><NavButton current onClick={noop}>Reports</NavButton><NavButton current={false} onClick={noop}>Profile</NavButton></nav>
+        </State>
       </Section>
 
       <Section title="Toast">

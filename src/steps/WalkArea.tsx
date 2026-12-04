@@ -3,7 +3,7 @@ import { areasDone, areasRemaining, blankHazard, categoryProgress, computeFlags,
 import { SCREENED_IN, SCREENED_OUT, reportStepTitles, walkCategories, type WalkCategory } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { Answer, HazardRecord } from '../form/types'
-import { BottomActionBar, ChipPicker, FlagBanner, OptionList, QuestionCard, SectionCard, StepHeader, StopWorkPanel, Toast, ToggleTile } from '../ui/components'
+import { ActionButton, BottomActionBar, ChipPicker, FlagBanner, OptionList, QuestionCard, SectionCard, StepHeader, StopWorkPanel, Toast, ToggleTile } from '../ui/components'
 import { Field } from './StepForm'
 import { statusPillText as pillText } from './statusText'
 import { HazardCard, HazardRecordScreen } from './HazardRecord'
@@ -56,15 +56,15 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
         <div aria-live="polite">{notice && <Toast show text={notice}/>}</div>
         <p className="ui-intro">Walk the work area before answering. Answer for what you see today, not what you saw yesterday.</p>
         <p className="walk-summary" role="status">{areasDone(today, profile.trade)} of {areas.length} areas done</p>
-        {profile.role === 'Observer' && skippable.length > 0 && !asking && <button className="ui-button walk-na" onClick={() => setAsking(true)}>Mark other sections not applicable</button>}
+        {profile.role === 'Observer' && skippable.length > 0 && !asking && <ActionButton className="walk-na" onClick={() => setAsking(true)}>Mark other sections not applicable</ActionButton>}
         {asking && (
           <section className="step-card" role="alertdialog" aria-labelledby="na-title">
             <h2 className="ui-label" id="na-title">Mark these as not part of today’s work?</h2>
             <ul className="walk-list">{skippable.map((item) => <li key={item.id}>{item.title}</li>)}</ul>
             <p className="ui-help">Areas you have already answered are not changed. Access and walkways and Lighting, air and noise are always asked.</p>
             <div className="crew-actions">
-              <button className="ui-button ui-primary" onClick={() => { setToday((report) => markNotApplicable(report, skippable.map((item) => item.id))); setAsking(false); setNotice('Saved') }}>Mark them</button>
-              <button className="ui-button" onClick={() => setAsking(false)}>Cancel</button>
+              <ActionButton primary onClick={() => { setToday((report) => markNotApplicable(report, skippable.map((item) => item.id))); setAsking(false); setNotice('Saved') }}>Mark them</ActionButton>
+              <ActionButton onClick={() => setAsking(false)}>Cancel</ActionButton>
             </div>
           </section>
         )}
@@ -75,7 +75,7 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
           return <SectionCard key={area.id} title={area.title} status={pillText[sectionStatus(today, area.id)]} detail={detail} onClick={() => toCategory(area.id)}/>
         })}
         <section className="ui-question">
-          <button className="ui-button walk-other" onClick={() => openRecord('other', 'overview')}><strong>Found something else?</strong><span>{otherCategory.title}</span></button>
+          <ActionButton className="walk-other" onClick={() => openRecord('other', 'overview')}><strong>Found something else?</strong><span>{otherCategory.title}</span></ActionButton>
           {otherHazards.map((hazard) => <HazardCard key={hazard.id} hazard={hazard} onEdit={() => openRecord('other', 'overview', hazard)} onRemove={() => { setToday((report) => removeHazard(report, hazard.id)); setNotice('Hazard removed') }}/>)}
         </section>
       </div>
@@ -143,7 +143,7 @@ function CategoryScreen({ category, notice, onNotice, onBack, onDone, onAdd, onE
 
             {category.id === 'height' && (
               <section className="ui-question">
-                <button className="ui-button walk-link" aria-expanded={inspection} onClick={() => setInspection(!inspection)}>Equipment inspection: outside this prototype</button>
+                <ActionButton className="walk-link" aria-expanded={inspection} onClick={() => setInspection(!inspection)}>Equipment inspection: outside this prototype</ActionButton>
                 {inspection && <p className="ui-help" role="status">Harness and lanyard inspection is not part of this prototype.</p>}
               </section>
             )}
@@ -153,7 +153,7 @@ function CategoryScreen({ category, notice, onNotice, onBack, onDone, onAdd, onE
 
         <section className="walk-hazards" aria-label={`Hazards in ${category.title}`}>
           {hazards.map((hazard) => <HazardCard key={hazard.id} hazard={hazard} onEdit={() => onEdit(hazard)} onRemove={() => { setToday((report) => removeHazard(report, hazard.id)); onNotice('Hazard removed') }}/>)}
-          {isPart && <button className="ui-button walk-add" onClick={onAdd}>Add a hazard you found here</button>}
+          {isPart && <ActionButton className="walk-add" onClick={onAdd}>Add a hazard you found here</ActionButton>}
         </section>
       </div>
       <BottomActionBar back="Back" label="Done with this area" onBack={onBack} onNext={onDone} disabled={unmet.length > 0} reason={continueReason(unmet)}/>

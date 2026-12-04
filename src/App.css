@@ -1,42 +1,43 @@
 /*
  * App shell. A full-height column on phones: scrolling screen, then the bottom navigation.
  * From 900px the navigation becomes a left rail and the content keeps a readable width, centred (DD-22).
+ * Every colour, size and gap is a Kendo token (see ui/tokens.css).
  */
-.final-shell { display: flex; flex-direction: column; height: 100svh; background: #fff; }
+.final-shell { display: flex; flex-direction: column; height: 100svh; background: var(--ui-bg); }
 .final-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
-.final-header, .final-content { padding: 16px; }
+.final-header, .final-content { padding: var(--ui-pad); }
 .final-header { padding-bottom: 0; }
-.final-header h1, .final-content h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; }
-.final-header p { margin: 0 0 4px; }
-.final-primary { width: 100%; min-height: var(--ui-touch); margin: 12px 0; border: 0; border-radius: 6px; background: var(--ui-blue); color: #fff; font-weight: 700; cursor: pointer; }
-.final-primary:hover { background: var(--ui-blue-hover); }
-.final-card { margin-block: 12px; padding: 16px; border: 2px solid var(--ui-border); border-radius: 8px; }
-.final-card h2 { margin: 0 0 8px; font-size: 18px; }
-.final-card p { margin: 6px 0; }
-.final-card .ui-button { width: 100%; margin-top: 8px; justify-content: center; text-align: center; }
-.final-stack { display: grid; gap: 12px; margin-top: 12px; }
-.final-signup { min-height: 100svh; display: flex; flex-direction: column; background: #fff; }
-.final-signup > :not(.ui-bottom):not(h1) { margin: 0 16px 12px; }
-.final-signup h1 { margin: 16px 16px 8px; font-size: 26px; }
-.final-signup .ui-options { margin-bottom: 12px; }
+.final-header h1, .final-content h1 { margin: 0 0 var(--kendo-spacing-2); font-size: var(--ui-size-title); line-height: var(--kendo-line-height-sm); }
+.final-header p { margin: 0 0 var(--kendo-spacing-1); }
+.final-primary { width: 100%; margin: var(--kendo-spacing-3) 0; font-weight: var(--kendo-font-weight-bold); }
+.final-card { margin-block: var(--kendo-spacing-3); padding: var(--ui-pad); border: var(--ui-rule) solid var(--ui-border); border-radius: var(--ui-radius-lg); }
+.final-card h2 { margin: 0 0 var(--kendo-spacing-2); font-size: var(--ui-size-lead); }
+.final-card p { margin: var(--kendo-spacing-2) 0; }
+.final-card .ui-button { width: 100%; margin-top: var(--kendo-spacing-2); justify-content: center; text-align: center; }
+.final-stack { display: grid; gap: var(--kendo-spacing-3); margin-top: var(--kendo-spacing-3); }
+.final-signup { min-height: 100svh; display: flex; flex-direction: column; background: var(--ui-bg); }
+.final-signup > :not(.ui-bottom):not(h1) { margin: 0 var(--ui-pad) var(--kendo-spacing-3); }
+.final-signup h1 { margin: var(--ui-pad) var(--ui-pad) var(--kendo-spacing-2); font-size: var(--ui-size-title); }
+.final-signup .ui-options { margin-bottom: var(--kendo-spacing-3); }
 .final-signup .ui-bottom { margin-top: auto; }
 
-.final-nav { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 8px; border-top: 2px solid var(--ui-border); background: #fff; }
-.final-nav button { min-height: var(--ui-nav); border: 0; background: #fff; color: var(--ui-muted); font-size: .875rem; cursor: pointer; }
-.final-nav [aria-current=page] { color: var(--ui-blue); font-weight: 700; box-shadow: inset 0 3px var(--ui-blue); }
+/* Navigation: Kendo Buttons (NavButton). The current one is bold with a bar, not colour alone. */
+.final-nav { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--kendo-spacing-2); padding: 0 var(--kendo-spacing-2); border-top: var(--ui-rule) solid var(--ui-border); background: var(--ui-bg); }
+.final-nav .k-button.ui-nav-item { min-height: var(--ui-nav); border: 0; border-radius: 0; background: var(--ui-bg); color: var(--ui-muted); font-size: var(--kendo-font-size-md); cursor: pointer; }
+.final-nav .k-button.ui-nav-item[aria-current=page] { color: var(--ui-blue); font-weight: var(--kendo-font-weight-bold); box-shadow: inset 0 var(--ui-ring) var(--ui-blue); }
 
 @media (min-width: 900px) {
-  body { background: #eef0f1; }
-  .final-shell { display: grid; grid-template-columns: 220px minmax(0, var(--ui-read)); grid-template-rows: minmax(0, 1fr); justify-content: center; height: 100vh; background: transparent; }
-  .final-screen { grid-column: 2; background: #fff; }
-  .final-nav { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 8px; padding: 24px 12px; border-top: 0; border-right: 2px solid var(--ui-border); }
-  .final-nav button { min-height: var(--ui-nav); padding: 0 16px; border-radius: 6px; font-size: 1rem; text-align: left; }
-  .final-nav [aria-current=page] { box-shadow: inset 4px 0 var(--ui-blue); background: #eaf4fa; color: var(--ui-ink); }
+  body { background: var(--ui-neutral-bg); }
+  .final-shell { display: grid; grid-template-columns: calc(var(--kendo-spacing-16) * 3.5) minmax(0, var(--ui-read)); grid-template-rows: minmax(0, 1fr); justify-content: center; height: 100vh; background: transparent; }
+  .final-screen { grid-column: 2; background: var(--ui-bg); }
+  .final-nav { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: var(--kendo-spacing-2); padding: var(--kendo-spacing-6) var(--kendo-spacing-3); border-top: 0; border-right: var(--ui-rule) solid var(--ui-border); }
+  .final-nav .k-button.ui-nav-item { min-height: var(--ui-nav); padding: 0 var(--kendo-spacing-4); border-radius: var(--ui-radius); font-size: var(--kendo-font-size-lg); text-align: left; justify-content: flex-start; }
+  .final-nav .k-button.ui-nav-item[aria-current=page] { box-shadow: inset var(--kendo-spacing-1) 0 var(--ui-blue); background: var(--ui-info-bg); color: var(--ui-ink); }
   .final-signup { max-width: var(--ui-read); margin: 0 auto; }
 }
 
 /* Inside the iPhone showcase frame the app fills the frame and clears the dynamic island. */
-html.is-embedded { --island-top: 32px; height: 100%; min-height: 0; }
+html.is-embedded { --island-top: var(--kendo-spacing-8); height: 100%; min-height: 0; }
 html.is-embedded body, html.is-embedded #root { height: 100%; min-height: 0; }
 html.is-embedded .final-shell { height: 100%; }
 html.is-embedded .final-screen { padding-top: var(--island-top); }

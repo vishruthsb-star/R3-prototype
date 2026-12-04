@@ -3,7 +3,7 @@ import { categoryForHazardTitle, continueReason, hazardCategoryOptions, hazardFl
 import { hazardWhoOptions, reportStepTitles, urgencyOptions } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { HazardRecord } from '../form/types'
-import { BottomActionBar, ChipPicker, ChoiceList, FlagBanner, OptionList, PhotoPicker, QuestionCard, SegmentedAnswer, StepHeader, TextArea, ToggleTile } from '../ui/components'
+import { ActionButton, BottomActionBar, ChipPicker, ChoiceList, FlagBanner, OptionList, PhotoPicker, QuestionCard, SegmentedAnswer, StepHeader, TextArea, ToggleTile } from '../ui/components'
 
 // @screen Hazard record (new or edit) | Hazard record, Step 5 | DD-04, DD-05, DD-12, DD-13, DD-18, DD-19
 /**
@@ -64,14 +64,14 @@ export function HazardCard({ hazard, onEdit, onRemove }: { hazard: HazardRecord;
         <div role="alertdialog" aria-label="Remove this hazard?">
           <p><strong>Remove this hazard from your report?</strong></p>
           <div className="crew-actions">
-            <button className="ui-button crew-remove" onClick={onRemove}>Yes, remove</button>
-            <button className="ui-button" onClick={() => setConfirming(false)}>Keep it</button>
+            <ActionButton className="crew-remove" onClick={onRemove}>Yes, remove</ActionButton>
+            <ActionButton onClick={() => setConfirming(false)}>Keep it</ActionButton>
           </div>
         </div>
       ) : (
         <div className="crew-actions">
-          <button className="ui-button" onClick={onEdit}>Edit</button>
-          <button className="ui-button crew-remove" onClick={() => setConfirming(true)}>Remove</button>
+          <ActionButton onClick={onEdit}>Edit</ActionButton>
+          <ActionButton className="crew-remove" onClick={() => setConfirming(true)}>Remove</ActionButton>
         </div>
       )}
     </article>

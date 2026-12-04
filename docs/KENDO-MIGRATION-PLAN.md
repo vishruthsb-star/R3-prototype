@@ -382,7 +382,7 @@ The UI layer in `src/ui/components.tsx` now runs on Kendo components, in the ord
 
 **Dialog and Notification.** No component in `src/ui/` is, or contains, a dialog or a notification, so there is nothing to put Kendo behind. The two confirm panels in the app (the observer's "Mark other sections" and the hazard "Remove") are inline `role="alertdialog"` blocks in `src/steps/`, which this work is not allowed to change. Kendo's `Dialog` is free and checked (no license call), but a modal would change the flow. `Notification` is not adopted (see `Toast`).
 
-**Raw buttons that remain in the screens.** There are 30 hand-written `<button className="ui-button">` elements across `src/App.tsx` and `src/steps/` (not in `src/ui/`). They are styled by the same classes and tokens but are not Kendo components. Moving them needs a screen change and is outside this work. A shared `Button` export from `src/ui/` would be the way, in a later volume.
+**Raw buttons in the screens.** There were 30 hand-written `<button className="ui-button">` elements in `src/App.tsx` and `src/steps/`. Section 8 replaces them with a shared `ActionButton` and `NavButton`, so no screen draws its own button any more.
 
 ### Kendo tokens
 
@@ -424,8 +424,61 @@ The CSS figure matches the spike's prediction (17.4 kB gzip for Kendo plus our 3
 
 ### Not done, and open
 
-- **The spike page no longer runs.** It needs the premium and layout packages that were not added. It is excluded from the app build and type-check and can be deleted.
+- **The spike page was deleted** in section 8 (`spike.html`, `src/spike/`). It needed packages the app does not install and no longer ran. `docs/KENDO-SPIKE-RESULTS.md` keeps its findings; the code stays in git history (commit `b0514b7`).
 - **The theme choice (Default or Meridian) was not revisited.** Everything is overridden through tokens, so it stays cheap to compare.
 - **Relative-color support in older browsers and WebKit is still untested** (spike item 4).
 - **Kendo's derived `-subtle` tints** are not used; the four hand-picked tints remain.
 - **Bottom navigation** was left as is (the spike recommends keeping it custom).
+
+
+---
+
+## 8. Screen by screen: what else became Kendo, and what stayed custom
+
+Section 7 moved the components in `src/ui/`. This pass went through every screen (Sign-up, Home, Reports, Profile, steps 1 to 6, Update, Hazard record, Review, Submitted, the arc flash task) looking for hand-built UI that has a Kendo equivalent and for one-off colors, sizes and spacing. Copy, flow, logic and `src/form/` are unchanged; every `// @screen` annotation is where it was (`npm run docs:trace`: 26 screens, 23 decisions, nothing without a counterpart). The iPhone frame, `?showcase=0`, `?showcase=1` and `?scenario=` behave as before (the showcase and responsive Playwright suites cover them). `src/showcase/` is the device mockup, not app UI, and was not restyled.
+
+### Hand-built UI that became Kendo
+
+| Was | Now | Where |
+|---|---|---|
+| 25 raw `<button className="ui-button">` | `ActionButton` (Kendo `Button`, optional `primary`) | CrewPanel, FlagGroups, HazardRecord, ReportsList, ReportView, Review, WalkArea |
+| 5 raw buttons in the shell (Start/Continue report, See all, Skip, Reset demo) | `ActionButton` | App.tsx |
+| 3 raw navigation buttons | `NavButton` (Kendo `Button`, `aria-current="page"`) | App.tsx |
+| the text-link buttons on Review ("Incomplete" list) | `ActionButton fillMode="link"` | Review.tsx |
+
+Two new exports in `src/ui/components.tsx`, both in the gallery. `ActionButton` is what the plan's "shared Button" meant: one component, so every screen's Edit, Remove, Add and Update report keeps the same 56px target, focus ring and Kendo markup.
+
+### Tokens instead of one-offs
+
+- **Colors.** Every hex value outside `tokens.css` is gone from the app's CSS. The four hand-picked tints (`--ui-success-bg`, `--ui-warning-bg`, `--ui-danger-bg`, `--ui-neutral-bg`) now resolve to Kendo's derived `-subtle` colors, plus `--ui-info-bg`, `--ui-surface` and `--ui-divider`. Section 7 had kept the hex tints "until measured"; the axe 7:1 audit on every screen and on the gallery now passes with Kendo's tints, so they were replaced.
+- **Type.** No pixel font sizes remain. Sizes use `--kendo-font-size` (and `-md`, `-lg`, `-xl`), weights use `--kendo-font-weight-*`, and two derived tokens carry our scale: `--ui-size-title` (1.5 x body, the 26px headings) and `--ui-size-lead` (1.0625 x body, the 18px labels).
+- **Spacing and shape.** Padding, margin and gap use `--kendo-spacing-*`; radii use `--kendo-border-radius-*`; focus rings use `--ui-ring` and `--ui-ring-gap`; strokes use `--ui-rule` (2px; Kendo has no border-width token). The remaining literal lengths are the 720px reading width, the 900px and 359px breakpoints (media queries cannot read variables) and the 780px gallery width.
+- **Rounding.** Where a value had no token it moved to the nearest one: 5px and 6px accents became 4px, 10px input padding became 12px, 9px radius 8px became 9px. The 56px targets are unchanged.
+
+### Dead code removed
+
+- `spike.html` and `src/spike/`, plus the `tsconfig.app.json` exclusion and the `optimizeDeps.entries` setting that only existed to keep the spike from breaking the build.
+- The raw-button rules in `App.css` (`.final-primary` colors and height, `.final-nav button`) and the duplicated colors in `steps.css`, all replaced by Kendo's classes and tokens.
+- Checked and kept: every other class in the four stylesheets is used, and every component in `src/ui/` is used by at least one screen (`ui-attention`, `ui-incomplete` and `ui-skipped` look unused but are built from the status name in `StatusPill`).
+
+### Two things found on the way
+
+1. **Kendo's flat Button forces its look with `!important`** (background, shadow and border), so the current-tab bar and the rail highlight in the navigation could not be drawn on it. `NavButton` uses the default fill instead. The Playwright suites did not notice; a screenshot of the desktop rail did.
+2. **`.ui button { font: inherit }` outranks every single-class weight rule**, so buttons that ask for 600 or 700 (`.ui-button`, `.final-primary`) render at 400. It was already true before this pass and the audits depend on the current look, so it is left as it is, but it is the first thing to fix if buttons should look bolder.
+
+### What remained custom, and why
+
+| Hand-built | Closest Kendo | Why it stayed |
+|---|---|---|
+| Cards (`.step-card`, `.final-card`, `.ui-question`, QuestionCard) | `Card` (kendo-react-layout, not installed) | Kendo's Card is a styled div with no behavior; ours are `<section>`s with labels and tested semantics. Adding a package for a div adds weight and no accessibility. They use Kendo's tokens for color, radius and spacing. |
+| Tap-to-call link (`a.ui-button`) | none | Kendo's Button renders a `<button>`; a phone number must be a link (`tel:`). It shares the button's classes. |
+| The two inline confirm panels (Observer "Mark them", hazard "Remove") | `Dialog` | Kendo's Dialog is a modal. These are inline `role="alertdialog"` blocks; a modal would change the flow, which is out of scope. They now use `ActionButton`. |
+| Version timeline | `Timeline`, `ExpansionPanel` | Premium or layout packages; ours is an `<ol>` of disclosure buttons (now Kendo Buttons). |
+| Review and Today's report detail lists (`<dl>`) | none | Static description lists. |
+| Status pills, flag banners, stop-work panel, toast, photo picker | `Badge`, `Chip`, `Notification`, `Upload` | Unchanged from section 7: static or inline by design, or the equivalent is in a package not installed. |
+| "Agree" tiles on Review and Update | `Checkbox`, `Switch` | Kendo's are 20px and a label click target; DD-05 needs a 56px target, so these stay `ToggleTile` (a Kendo Button). |
+| The iPhone frame (`src/showcase/`) | none | A device mockup for usability tests, not app UI. |
+
+### Checks
+
+vitest 73/73, Playwright 65/65 (axe 7:1, 56px targets, keyboard, responsive, smoke, tasks, gallery), `tsc` and ESLint clean, `npm run build` clean. Bundle: JS 101.7 kB gzip (was 100.7), CSS 20.4 kB gzip (was 20.2). Screenshots of Sign-up, Home, step 2, the Walk overview, Review, Submitted and Update at 393px and Home at 1280px were reviewed; the navigation rail highlight was the one visual defect, fixed. Reports, Profile, step 1, a Walk category and the Hazard record were captured but not inspected by eye; the axe and target-size audits cover them.

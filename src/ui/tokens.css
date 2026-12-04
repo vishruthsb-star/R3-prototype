@@ -28,22 +28,35 @@
   --ui-success: var(--kendo-color-success);
   --ui-warning: var(--kendo-color-warning);
   --ui-danger: var(--kendo-color-error);
-  /* Hand-picked tints, each verified at 7:1 with its text colour. Kendo's derived -subtle tints differ slightly, so they are not used yet. */
-  --ui-success-bg: #e5f5eb;
-  --ui-warning-bg: #fff4d8;
-  --ui-danger-bg: #fde9e8;
-  --ui-neutral-bg: #e8edf0;
+  /* Tints and surfaces come from Kendo's derived colours (relative colour from our overridden base colours). Text on them is
+     checked at 7:1 by the axe audit on every screen, so a tint that weakens contrast fails the build. */
+  --ui-success-bg: var(--kendo-color-success-subtle);
+  --ui-warning-bg: var(--kendo-color-warning-subtle);
+  --ui-danger-bg: var(--kendo-color-error-subtle);
+  --ui-neutral-bg: var(--kendo-color-base-subtle);
+  --ui-info-bg: var(--kendo-color-primary-subtle);
+  --ui-surface: var(--kendo-color-surface);
+  --ui-divider: color-mix(in srgb, var(--kendo-color-border) 30%, var(--kendo-color-app-surface));
   /* Spacing tokens: 16px, 56px (the DD-05 touch target, exactly 14 x 0.25rem) and 64px (bottom navigation) */
   --ui-pad: var(--kendo-spacing-4);
   --ui-touch: var(--kendo-spacing-14);
   --ui-nav: var(--kendo-spacing-16);
+  /* Stroke on cards and controls: thick enough to see at 3:1 (DD-22). Kendo has no border-width token. */
+  --ui-rule: 2px;
+  --ui-ring: 3px;
+  --ui-ring-gap: 2px;
+  --ui-radius: var(--kendo-border-radius-md);
+  --ui-radius-lg: var(--kendo-border-radius-lg);
+  /* Type scale derived from Kendo's body size (1.0625rem, raised for iOS), not from px. */
+  --ui-size-title: calc(var(--kendo-font-size) * 1.5);
+  --ui-size-lead: calc(var(--kendo-font-size) * 1.0625);
   --ui-read: 720px;
 }
 
-.ui { font-size: 17px; line-height: 1.45; color: var(--ui-ink); background: var(--ui-bg); }
+.ui { font-size: var(--kendo-font-size); line-height: var(--kendo-line-height); color: var(--ui-ink); background: var(--ui-bg); }
 .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
 .ui button, .ui input, .ui textarea { font: inherit; }
-.ui :focus-visible { outline: 3px solid var(--ui-blue); outline-offset: 2px; }
+.ui :focus-visible { outline: var(--ui-ring) solid var(--ui-blue); outline-offset: var(--ui-ring-gap); }
 /* Headings take focus when a screen opens so screen readers start there. They are not controls, so no ring. */
 .ui [data-screen-heading]:focus { outline: none; }
 @media (forced-colors: active) { .ui :focus-visible { outline-color: Highlight; } }

@@ -1,4 +1,5 @@
 import type { Flag } from '../form/types'
+import { ActionButton } from '../ui/components'
 
 const groups: { kind: Flag['kind']; icon: string; heading: string }[] = [
   { kind: 'stop_work', icon: '⛔', heading: 'Stop work answers' },
@@ -24,7 +25,7 @@ export function FlagGroups({ flags, onEdit }: { flags: Flag[]; onEdit?: (section
               {items.map((flag) => (
                 <li key={flag.id}>
                   <span>{flag.message}</span>
-                  {onEdit && <button className="ui-button flag-edit" aria-label={`Edit: ${flag.message}`} onClick={() => onEdit(flag.sectionId)}>Edit</button>}
+                  {onEdit && <ActionButton className="flag-edit" aria-label={`Edit: ${flag.message}`} onClick={() => onEdit(flag.sectionId)}>Edit</ActionButton>}
                 </li>
               ))}
             </ul>

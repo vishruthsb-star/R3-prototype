@@ -9,12 +9,12 @@ const components = Object.entries(ui).filter(([, value]) => typeof value === 'fu
 
 describe('component gallery', () => {
   it('shows every exported component', () => {
-    expect(components.length).toBeGreaterThanOrEqual(17)
+    expect(components.length).toBeGreaterThanOrEqual(19)
     for (const name of components) expect(gallerySource, `${name} is missing from the gallery`).toContain(`<${name}`)
   })
 
   it('renders without throwing and with a section per component group', () => {
-    for (const title of ['StepHeader', 'SegmentedAnswer', 'OptionList', 'ChoiceList', 'ToggleTile', 'TextField', 'TextArea', 'NumberField', 'ChipPicker', 'QuestionCard', 'StopWorkPanel and FlagBanner', 'StatusPill', 'SectionCard', 'BottomActionBar', 'Toast', 'PhotoPicker']) {
+    for (const title of ['StepHeader', 'SegmentedAnswer', 'OptionList', 'ChoiceList', 'ToggleTile', 'TextField', 'TextArea', 'NumberField', 'ChipPicker', 'QuestionCard', 'StopWorkPanel and FlagBanner', 'StatusPill', 'SectionCard', 'BottomActionBar', 'ActionButton and NavButton', 'Toast', 'PhotoPicker']) {
       expect(markup, title).toContain(`aria-label="${title}"`)
     }
   })
