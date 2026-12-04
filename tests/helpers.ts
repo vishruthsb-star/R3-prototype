@@ -77,7 +77,7 @@ export async function axe(page: Page, label: string, skipRules: string[] = []) {
 
 /** DD-05: every control at least 56px (bottom navigation 64px) with at least 8px between neighbours. */
 export async function targets(page: Page, label: string) {
-  const problems = await page.evaluate(() => {
+  const { problems, stats } = await page.evaluate(() => {
     const selector = 'button, a[href], input, textarea, select, summary, [role=radio], [role=button], [tabindex]:not([tabindex="-1"])'
     const visible = [...document.querySelectorAll<HTMLElement>(selector)].filter((el) => {
       const rect = el.getBoundingClientRect()
@@ -85,9 +85,12 @@ export async function targets(page: Page, label: string) {
     })
     const name = (el: HTMLElement) => `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.innerText || (el as HTMLInputElement).value || el.className).toString().trim().replace(/\s+/g, ' ').slice(0, 32)}"`
     const out: string[] = []
+    const stats = { elements: visible.length, minWidth: Infinity, minHeight: Infinity, navMinHeight: Infinity, minGap: Infinity }
     for (const el of visible) {
       const rect = el.getBoundingClientRect()
       const minHeight = el.closest('.final-nav') ? 64 : 56
+      stats.minWidth = Math.min(stats.minWidth, rect.width)
+      if (el.closest('.final-nav')) stats.navMinHeight = Math.min(stats.navMinHeight, rect.height); else stats.minHeight = Math.min(stats.minHeight, rect.height)
       if (rect.height < minHeight - 0.5 || rect.width < 56 - 0.5) out.push(`${name(el)} is ${Math.round(rect.width)}x${Math.round(rect.height)}px (needs ${minHeight}px high, 56px wide)`)
     }
     // Controls in the fixed bar, the navigation and the scrolling content are separated by their containers, so only compare within a region.
@@ -100,17 +103,20 @@ export async function targets(page: Page, label: string) {
       const dy = Math.max(ra.top - rb.bottom, rb.top - ra.bottom)
       const overlapY = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
       const overlapX = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
+      if (overlapY > 0 && dx >= 0) stats.minGap = Math.min(stats.minGap, dx)
+      if (overlapX > 0 && dy >= 0) stats.minGap = Math.min(stats.minGap, dy)
       if ((overlapY > 0 && dx >= 0 && dx < 7.5) || (overlapX > 0 && dy >= 0 && dy < 7.5)) out.push(`${name(a)} and ${name(b)} are only ${Math.round(Math.min(dx >= 0 && overlapY > 0 ? dx : 99, dy >= 0 && overlapX > 0 ? dy : 99))}px apart`)
     }
-    return out
+    return { problems: out, stats }
   })
   expect.soft(problems, `touch targets on ${label}`).toEqual([])
+  return stats
 }
 
 /** Axe plus the target-size check for one screen. */
 export async function audit(page: Page, label: string, skipRules: string[] = []) {
   await axe(page, label, skipRules)
-  await targets(page, label)
+  return targets(page, label)
 }
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })

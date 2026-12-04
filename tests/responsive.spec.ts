@@ -1,18 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { scenario, seed } from './helpers'
+import { screens, widths } from './screens'
 
-const widths = [320, 360, 393, 430, 1280]
-const hazardDraft = { id: 'x', category: 'Access and walkways', whatWhere: '', mitigationChips: [], mitigationText: '', canMitigate: 'unanswered', notified: [], urgency: 'unanswered' }
-
-const screens: { name: string; open: (page: Page) => Promise<void> }[] = [
-  { name: 'home', open: async (page) => { await scenario(page, 'fresh') } },
-  { name: 'crew', open: async (page) => { await seed(page, { steps: false, resume: { screen: 'step', step: 1 } }) } },
-  { name: 'walk-overview', open: async (page) => { await seed(page, { walk: 'none', resume: { screen: 'step', step: 4 } }) } },
-  { name: 'walk-category', open: async (page) => { await seed(page, { walk: 'none', resume: { screen: 'walk-category', step: 4, categoryId: 'energy' } }) } },
-  { name: 'hazard-record', open: async (page) => { await seed(page, { walk: 'all', resume: { screen: 'hazard-record', step: 4, categoryId: 'access', returnTo: 'category', draft: hazardDraft } }) } },
-  { name: 'review', open: async (page) => { await seed(page, { walk: 'none', hazard: true, resume: { screen: 'step', step: 5 } }) } },
-  { name: 'reports', open: async (page) => { await seed(page, { walk: 'all', submit: true }); await page.getByRole('button', { name: 'Reports' }).click() } },
-]
+/** Where screenshots go. The pre-migration build is photographed into screens/before with SHOT_DIR, the current one into screens/after. */
+const shots = process.env.SHOT_DIR ?? 'test-results/screens/after'
 
 /** Anything wider than the viewport: the page, a scroll area, or any element poking out on the right. */
 async function overflow(page: Page) {
@@ -36,7 +26,7 @@ for (const width of widths) {
       test(screen.name, async ({ page }) => {
         await screen.open(page)
         await page.locator('h1').first().waitFor()
-        await page.screenshot({ path: `test-results/screens/${screen.name}-${width}.png`, fullPage: false })
+        await page.screenshot({ path: `${shots}/${screen.name}-${width}.png`, fullPage: false })
         expect(await overflow(page), `horizontal overflow on ${screen.name} at ${width}px`).toEqual([])
       })
     }
