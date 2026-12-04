@@ -9,7 +9,7 @@ import { BottomActionBar, ChipPicker, FlagBanner, OptionList, PhotoPicker, Quest
  * One hazard per screen (DD-13). The draft lives in the stored resume pointer, so it survives a reload.
  * Urgency is a hypothesis from one walkthrough expert: to validate with ai2io.
  */
-export function HazardRecordScreen({ draft, isNew, onDraft, onCancel, onSaved }: { draft: HazardRecord; isNew: boolean; onDraft: (draft: HazardRecord) => void; onCancel: () => void; onSaved: (notice: string) => void }) {
+export function HazardRecordScreen({ draft, isNew, onDraft, onCancel, onSaved, commit, saveLabel = 'Save' }: { draft: HazardRecord; isNew: boolean; onDraft: (draft: HazardRecord) => void; onCancel: () => void; onSaved: (notice: string) => void; /** Update report: hand the record to the update draft instead of saving it to today's report. */ commit?: (hazard: HazardRecord) => void; saveLabel?: string }) {
   const { setToday } = useFormStore()
   const change = (patch: Partial<HazardRecord>) => onDraft({ ...draft, ...patch })
   const unmet = hazardUnmet(draft)
@@ -20,7 +20,7 @@ export function HazardRecordScreen({ draft, isNew, onDraft, onCancel, onSaved }:
   return (
     <>
       <div className="steps-scroll">
-        <StepHeader title={title} step={5} next={reportStepTitles[5]}/>
+        {commit ? <header><h1 data-screen-heading tabIndex={-1}>{title}</h1></header> : <StepHeader title={title} step={5} next={reportStepTitles[5]}/>}
         <div className="hazard-record" role="group" aria-label="Hazard record">
           <QuestionCard label="Category">
             <OptionList label="Category" options={hazardCategoryOptions} value={draft.category || undefined} onChange={(category) => change({ category })}/>
@@ -51,8 +51,8 @@ export function HazardRecordScreen({ draft, isNew, onDraft, onCancel, onSaved }:
           {flags.length > 0 && <p className="ui-help">This hazard will be listed when you review your report.</p>}
         </div>
       </div>
-      <BottomActionBar back="Cancel" label="Save" onBack={onCancel} disabled={unmet.length > 0} reason={continueReason(unmet)}
-        onNext={() => { setToday((report) => saveHazard(report, draft)); onSaved(isNew ? 'Hazard added to your report' : 'Hazard updated') }}/>
+      <BottomActionBar back="Cancel" label={saveLabel} onBack={onCancel} disabled={unmet.length > 0} reason={continueReason(unmet)}
+        onNext={() => { if (commit) return commit(draft); setToday((report) => saveHazard(report, draft)); onSaved(isNew ? 'Hazard added to your report' : 'Hazard updated') }}/>
     </>
   )
 }

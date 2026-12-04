@@ -160,3 +160,15 @@ export const reviewCopy = {
   askLeadNote: 'Demo only: you can approve it yourself as lead on the next screen.',
   approve: 'Approve as lead',
 }
+
+/** Section 7: what changed? Complete pending task only appears when a task is open. */
+export const updateOptions = [
+  { kind: 'area', label: 'Work area changed', description: 'New area, then a quick re-check' },
+  { kind: 'hazard', label: 'Found a new hazard', description: 'Add a hazard record' },
+  { kind: 'resolve', label: 'A hazard was resolved', description: 'Pick it and say how' },
+  { kind: 'crew', label: 'Crew changed', description: 'Add or remove people' },
+  { kind: 'plan', label: 'Plan changed', description: 'Update the plan of the day' },
+  { kind: 'task', label: 'Complete pending task', description: 'For example the arc flash pre-entry authorization' },
+] as const
+/** Starters for a resolution note (DD-12). [MOCK] */
+export const resolutionStarters = ['Repaired', 'Cleaned up', 'Barrier removed', 'Made safe', 'No longer present']

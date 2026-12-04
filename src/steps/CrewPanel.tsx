@@ -55,7 +55,7 @@ export function CrewPanel({ question, report, actions }: { question: Question; r
 }
 
 /** The Add person screen: search the DLB directory, or add someone outside DLB. */
-export function AddPerson({ report, onAdd, onBack }: { report: Report; onAdd: (person: CrewMember) => void; onBack: () => void }) {
+export function AddPerson({ report, onAdd, onBack, plain = false }: { report: Report; onAdd: (person: CrewMember) => void; onBack: () => void; /** Update report: a plain heading instead of the step header. */ plain?: boolean }) {
   const [query, setQuery] = useState('')
   const [outside, setOutside] = useState(false)
   const [draft, setDraft] = useState<Record<string, string>>({})
@@ -66,7 +66,7 @@ export function AddPerson({ report, onAdd, onBack }: { report: Report; onAdd: (p
     return (
       <>
         <div className="steps-scroll">
-          <StepHeader title={crewCopy.outside} step={2} next={reportStepTitles[2]}/>
+          {plain ? <header><h1 data-screen-heading tabIndex={-1}>{crewCopy.outside}</h1></header> : <StepHeader title={crewCopy.outside} step={2} next={reportStepTitles[2]}/>}
           {outsidePersonFields.map((field) => (
             <section className="ui-question" key={field.id}>
               <TextField label={field.label} type={field.id === 'email' ? 'email' : 'text'} autoComplete={field.id === 'email' ? 'email' : 'off'} helper={'required' in field ? undefined : 'Optional'} value={draft[field.id] ?? ''} onChange={(value) => setDraft((current) => ({ ...current, [field.id]: value }))}/>
@@ -82,7 +82,7 @@ export function AddPerson({ report, onAdd, onBack }: { report: Report; onAdd: (p
   return (
     <>
       <div className="steps-scroll">
-        <StepHeader title={crewCopy.directoryHeading} step={2} next={reportStepTitles[2]}/>
+        {plain ? <header><h1 data-screen-heading tabIndex={-1}>{crewCopy.directoryHeading}</h1></header> : <StepHeader title={crewCopy.directoryHeading} step={2} next={reportStepTitles[2]}/>}
         <section className="ui-question">
           <TextField label={crewCopy.search} value={query} onChange={setQuery}/>
         </section>
