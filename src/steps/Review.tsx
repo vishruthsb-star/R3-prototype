@@ -1,0 +1,81 @@
+import { computeFlags, continueReason, reviewSections, sectionStatus, submitReport, submitUnmet, incompleteSections } from '../form/logic'
+import { reviewCopy } from '../form/schema'
+import { useFormStore } from '../form/store'
+import { BottomActionBar, PhotoPicker, StatusPill, StepHeader, TextArea, Toast, ToggleTile } from '../ui/components'
+import { FlagGroups } from './FlagGroups'
+import { statusPillText } from './statusText'
+
+/** One big single-choice tile, used for every yes/no statement on this screen. */
+function Agree({ text, on, onChange }: { text: string; on: boolean; onChange: (on: boolean) => void }) {
+  return <div className="step-none"><ToggleTile label={text} options={[text]} values={on ? [text] : []} onChange={(next) => onChange(next.length > 0)}/></div>
+}
+
+/** Step 6. Every section with its status and an Edit that goes straight there; flags, notes, certification, Submit. */
+export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice: string | null; onBack: () => void; onEdit: (sectionId: string) => void; onSubmitted: () => void }) {
+  const { today, setToday, setResume, profile } = useFormStore()
+  const sections = reviewSections(profile.trade)
+  const incomplete = incompleteSections(today, profile.trade)
+  const flags = computeFlags(today)
+  const unmet = submitUnmet(today)
+  const photos = today.photos ?? []
+
+  return (
+    <>
+      <div className="steps-scroll">
+        <StepHeader title="Review and submit" step={6} next="Submitted"/>
+        <div aria-live="polite">{notice && <Toast show text={notice}/>}</div>
+
+        <section className="step-card" aria-label="Sections">
+          <ul className="review-list">
+            {sections.map((section) => (
+              <li key={section.id}>
+                <div><strong>{section.title}</strong><br/><StatusPill status={statusPillText[sectionStatus(today, section.id)]}/></div>
+                <button className="ui-button review-edit" aria-label={`Edit ${section.title}`} onClick={() => onEdit(section.id)}>Edit</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {incomplete.length > 0 && (
+          <section className="step-card review-incomplete" role="alert">
+            <p><strong>{reviewCopy.incomplete}</strong></p>
+            <ul className="review-links">
+              {incomplete.map((section) => <li key={section.id}><button className="review-link" onClick={() => onEdit(section.id)}>{section.title}</button></li>)}
+            </ul>
+          </section>
+        )}
+
+        {flags.length > 0 && (
+          <section className="step-card review-unsafe" aria-labelledby="unsafe-heading">
+            <h2 className="ui-label" id="unsafe-heading"><span aria-hidden="true">⚠</span> {reviewCopy.unsafeHeading}</h2>
+            <FlagGroups flags={flags} onEdit={onEdit}/>
+            <Agree text={reviewCopy.acknowledge} on={today.flagAcknowledgement === 'yes'} onChange={(on) => setToday((report) => ({ ...report, flagAcknowledgement: on ? 'yes' : 'unanswered' }))}/>
+            <p className="ui-help">{reviewCopy.acknowledgeNote}</p>
+          </section>
+        )}
+
+        <section className="ui-question"><TextArea label="Additional notes (optional)" value={today.comments} onChange={(comments) => setToday((report) => ({ ...report, comments }))}/></section>
+
+        <section className="ui-question" aria-label="Photos">
+          <strong className="ui-label">Photos (optional)</strong>
+          {photos.map((photo, index) => (
+            <div key={index} className="review-photo"><img className="ui-photo" src={photo} alt={`Photo ${index + 1}`}/><button className="ui-button" onClick={() => setToday((report) => ({ ...report, photos: (report.photos ?? []).filter((_, i) => i !== index) }))}>Remove photo {index + 1}</button></div>
+          ))}
+          <PhotoPicker key={photos.length} onChange={(photo) => photo && setToday((report) => ({ ...report, photos: [...(report.photos ?? []), photo] }))}/>
+        </section>
+
+        <section className="ui-question">
+          <Agree text={reviewCopy.askLead} on={today.askLeadReview} onChange={(on) => setToday((report) => ({ ...report, askLeadReview: on }))}/>
+          <p className="ui-help">{reviewCopy.askLeadNote}</p>
+        </section>
+
+        <section className="ui-question">
+          <strong className="ui-label">Certification</strong>
+          <Agree text={reviewCopy.certify} on={today.certification === 'yes'} onChange={(on) => setToday((report) => ({ ...report, certification: on ? 'yes' : 'unanswered' }))}/>
+        </section>
+      </div>
+      <BottomActionBar back="Back" label="Submit report" onBack={onBack} disabled={unmet.length > 0} reason={continueReason(unmet)}
+        onNext={() => { setToday((report) => submitReport(report)); setResume(null); onSubmitted() }}/>
+    </>
+  )
+}

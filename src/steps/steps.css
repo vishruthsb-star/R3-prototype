@@ -55,3 +55,21 @@
 .walk-hazard h3{margin:0 0 4px;font-size:17px}
 .walk-hazard p{margin:4px 0;overflow-wrap:anywhere}
 .ui-section br{display:none}.ui-section .ui-status{justify-self:start}
+
+/* Step 6: Review and submit, and Submitted */
+.review-list{list-style:none;margin:0;padding:0}
+.review-list>li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #dce4e8}
+.review-list>li:last-child{border-bottom:0}
+.review-edit,.flag-edit{flex:none;min-width:88px;text-align:center}
+.review-incomplete{border-color:var(--ui-danger);background:#fff7f6}
+.review-links{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.review-link{min-height:48px;padding:0;background:none;border:0;color:var(--ui-blue);font-weight:700;text-decoration:underline;text-align:left}
+.review-unsafe{border-color:var(--ui-warning);background:#fffaf0}
+.flag-group h3{margin:12px 0 4px;font-size:17px}
+.flag-group ul{margin:0;padding:0;list-style:none}
+.flag-group li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;overflow-wrap:anywhere}
+.review-photo{display:flex;align-items:center;gap:12px;margin:8px 0}
+.submitted{padding:16px}
+.submitted h1{font-size:26px;line-height:1.2;margin:0 0 12px}
+.submitted-update{width:100%;text-align:center;margin:8px 0 16px}
+.submitted-task{padding:6px 0}

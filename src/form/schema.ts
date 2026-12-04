@@ -136,3 +136,27 @@ export const urgencyOptions = [
   { value: 'Prompt attention', description: 'Could expose someone if not addressed' },
   { value: 'Immediate danger', description: 'People may be exposed to a serious hazard now' },
 ] as const
+
+/** Section 5D. Not asked in the morning report: it becomes a pending task on submit. */
+export const arcFlashPreEntry = {
+  id: 'arc-entry',
+  title: 'Complete before entering the arc flash boundary',
+  groups: [
+    { label: 'Authorization', items: ['Energized work justified (LOTO not feasible)', 'Energized electrical work permit completed (if required)', 'Job safety analysis completed and reviewed', 'Pre-task briefing conducted', 'Qualified person verified (training current)'] },
+    { label: 'Equipment and hazard assessment', items: ['Operating voltage confirmed (number, V)', 'Arc flash label present and legible', 'Incident energy level identified (number, cal/cm²)', 'Arc flash boundary distance identified (number, ft)', 'Shock protection boundaries identified', 'Available fault current verified (if applicable)', 'Equipment condition appears normal'] },
+    { label: 'PPE verification', items: ['Arc-rated clothing (min cal rating, number)', 'Arc-rated face shield or hood', 'Hard hat (Class E if required)', 'Safety glasses (ANSI Z87.1)', 'Voltage-rated gloves (tested within 6 months)', 'Leather protectors over rubber gloves', 'Hearing protection', 'Leather footwear'] },
+    { label: 'Tools and work controls', items: ['Insulated tools rated and inspected', 'Voltage tester verified (live-dead-live)', 'Test instruments CAT III/IV as required', 'Barricades at arc flash boundary', 'Warning signage posted', 'Class C fire extinguisher accessible', 'Stand to the side when operating disconnects', 'Body outside arc path', 'Conductive jewelry removed', 'No unqualified persons inside boundary', 'Dedicated safety watch assigned (if required)', 'Emergency response plan reviewed'] },
+  ],
+}
+
+/** Section 6 wording. The DLB lines are kept as written. */
+export const reviewCopy = {
+  incomplete: 'The following sections are incomplete. Please complete these sections to submit the form.',
+  unsafeHeading: 'Unsafe working conditions',
+  acknowledge: 'I agree that I will contact the PM or Safety Director immediately after submitting this form for further instructions.',
+  acknowledgeNote: 'In the real product, the PM and Safety Director are notified automatically.',
+  certify: 'I certify that, to the best of my knowledge, the information provided is true and accurate.',
+  askLead: 'Ask my lead to review first',
+  askLeadNote: 'Demo only: you can approve it yourself as lead on the next screen.',
+  approve: 'Approve as lead',
+}

@@ -1,5 +1,5 @@
-import { alwaysAskedSections, formSteps, hazardWhoOptions, otherHazardCategories, SCREENED_OUT, walkAreas, walkCategories, orderedCategories as schemaOrdered, type WalkCategory } from './schema'
-import type { Answer, CrewMember, Flag, HazardRecord, Report, Trade, Version } from './types'
+import { arcFlashPreEntry, formSteps, hazardWhoOptions, otherHazardCategories, SCREENED_IN, SCREENED_OUT, walkAreas, walkCategories, orderedCategories as schemaOrdered, type WalkCategory } from './schema'
+import type { Answer, CrewMember, Flag, HazardRecord, PendingTask, Report, Trade, Version } from './types'
 export type SectionStatus = 'complete' | 'not_today' | 'needs_attention' | 'incomplete'
 const answered = (value: unknown) => value !== undefined && value !== null && value !== 'unanswered' && (typeof value !== 'string' || value.trim() !== '') && (!Array.isArray(value) || value.length > 0)
 const sections = [...formSteps, ...walkCategories]
@@ -24,8 +24,8 @@ export const unmetRequirements = (report: Report, sectionId: string): string[] =
   return unmet
 }
 export const sectionStatus = (report: Report, sectionId: string): SectionStatus => { const section = sections.find((item) => item.id === sectionId); if (!section) return 'incomplete'; const screening = 'screening' in section ? (section as { screening?: { id: string } }).screening : undefined; if (screening && report.answers[screening.id] === "Not part of today's work") return 'not_today'; if (unmetRequirements(report, sectionId).length) return 'incomplete'; const flags = computeFlags(report).filter((flag) => flag.sectionId === sectionId); return flags.length ? 'needs_attention' : 'complete' }
-export const computeFlags = (report: Report): Flag[] => { const flags: Flag[] = []; const missing = report.answers['ppe-missing']; if (Array.isArray(missing) && missing.length) flags.push({ id: 'missing-ppe', kind: 'missing_ppe', message: `Missing PPE: ${missing.join(', ')}`, sectionId: 'ppe', questionId: 'ppe-missing' }); if (report.answers['orientation-complete'] === 'no') flags.push({ id: 'orientation', kind: 'orientation', message: 'Orientation not completed', sectionId: 'site-project', questionId: 'orientation-complete' }); for (const step of formSteps) for (const question of step.questions) { if (question.id === 'orientation-complete' || !question.hazardWhen || report.answers[question.id] !== question.hazardWhen) continue; flags.push({ id: `hazard-${question.id}`, kind: 'hazard_answer', message: question.label, sectionId: step.id, questionId: question.id }) } for (const category of walkCategories) { if (category.screening && report.answers[category.screening.id] === "Not part of today's work") continue; for (const question of category.questions) { if (question.hazardWhen && report.answers[question.id] === question.hazardWhen) flags.push({ id: `hazard-${question.id}`, kind: question.stopWork ? 'stop_work' : 'hazard_answer', message: question.stopWork ? `Stop work: ${question.label}` : question.label, sectionId: category.id, questionId: question.id }) } if (category.competentPicker && report.answers[category.screening?.id ?? ''] === "Part of today's work" && !(report.competentPeople[category.competentPicker.id] ?? []).some((id) => report.crew.some((member) => member.id === id))) flags.push({ id: `competent-${category.id}`, kind: 'competent_person', message: category.competentPicker.flag, sectionId: category.id }) } for (const hazard of report.hazards) { if (hazard.urgency === 'Immediate danger') flags.push({ id: `immediate-${hazard.id}`, kind: 'immediate_danger', message: 'Immediate danger', sectionId: 'walk' }); if (hazard.canMitigate === 'no') flags.push({ id: `mitigate-${hazard.id}`, kind: 'cannot_mitigate', message: "Can't be fully mitigated", sectionId: 'walk' }) } return flags }
-export const canSubmit = (report: Report) => alwaysAskedSections.every((id) => { const status = sectionStatus(report, id); return status === 'complete' || status === 'needs_attention' }) && report.certification === 'yes' && (!computeFlags(report).length || report.flagAcknowledgement === 'yes')
+export const computeFlags = (report: Report): Flag[] => { const flags: Flag[] = []; const missing = report.answers['ppe-missing']; if (Array.isArray(missing) && missing.length) flags.push({ id: 'missing-ppe', kind: 'missing_ppe', message: `Missing PPE: ${missing.join(', ')}`, sectionId: 'ppe', questionId: 'ppe-missing' }); if (report.answers['orientation-complete'] === 'no') flags.push({ id: 'orientation', kind: 'orientation', message: 'Orientation not completed', sectionId: 'site-project', questionId: 'orientation-complete' }); for (const step of formSteps) for (const question of step.questions) { if (question.id === 'orientation-complete' || !question.hazardWhen || report.answers[question.id] !== question.hazardWhen) continue; flags.push({ id: `hazard-${question.id}`, kind: 'hazard_answer', message: question.label, sectionId: step.id, questionId: question.id }) } for (const category of walkCategories) { if (category.screening && report.answers[category.screening.id] === "Not part of today's work") continue; for (const question of category.questions) { if (question.hazardWhen && report.answers[question.id] === question.hazardWhen) flags.push({ id: `hazard-${question.id}`, kind: question.stopWork ? 'stop_work' : 'hazard_answer', message: question.stopWork ? `Stop work: ${question.label}` : question.label, sectionId: category.id, questionId: question.id }) } if (category.competentPicker && report.answers[category.screening?.id ?? ''] === "Part of today's work" && !(report.competentPeople[category.competentPicker.id] ?? []).some((id) => report.crew.some((member) => member.id === id))) flags.push({ id: `competent-${category.id}`, kind: 'competent_person', message: category.competentPicker.flag, sectionId: category.id }) } for (const hazard of report.hazards) { if (hazard.urgency === 'Immediate danger') flags.push({ id: `immediate-${hazard.id}`, kind: 'immediate_danger', message: `Immediate danger: ${hazard.whatWhere}`, sectionId: 'walk' }); if (hazard.canMitigate === 'no') flags.push({ id: `mitigate-${hazard.id}`, kind: 'cannot_mitigate', message: `Can't be fully mitigated: ${hazard.whatWhere}`, sectionId: 'walk' }) } return flags }
+// canSubmit is defined with the Review helpers below.
 /** Index (0-3) of the first daily step that still needs answers, or 4 (Walk the area) once all four are complete. */
 export const firstIncompleteFormStep = (report: Report) => { const index = formSteps.findIndex((step) => sectionStatus(report, step.id) === 'incomplete'); return index === -1 ? formSteps.length : index }
 export const hasStarted = (report: Report) => Object.keys(report.answers).length > 0 || report.crew.length > 0
@@ -108,3 +108,36 @@ export const toggleNotified = (current: string[], next: string[]) => {
 export const hazardFlagTexts = (hazard: HazardRecord) => [...(hazard.urgency === 'Immediate danger' ? ['Immediate danger'] : []), ...(hazard.canMitigate === 'no' ? ["Can't be fully mitigated"] : [])]
 export const saveHazard = (report: Report, hazard: HazardRecord): Report => ({ ...report, hazards: report.hazards.some((item) => item.id === hazard.id) ? report.hazards.map((item) => item.id === hazard.id ? hazard : item) : [...report.hazards, hazard] })
 export const removeHazard = (report: Report, hazardId: string): Report => ({ ...report, hazards: report.hazards.filter((item) => item.id !== hazardId) })
+
+// ---- Step 6: Review and submit ----
+export interface ReviewSection { id: string; title: string; kind: 'step' | 'area' }
+/** Every daily step, then every Walk-the-area category in the user's trade order. */
+export const reviewSections = (trade: Trade): ReviewSection[] => [
+  ...formSteps.map((step) => ({ id: step.id, title: step.label, kind: 'step' as const })),
+  ...walkAreasFor(trade).map((area) => ({ id: area.id, title: area.title, kind: 'area' as const })),
+]
+export const incompleteSections = (report: Report, trade: Trade = 'Other') => reviewSections(trade).filter((section) => sectionStatus(report, section.id) === 'incomplete')
+/** What stops Submit, in plain words (DD-17). */
+export const submitUnmet = (report: Report): string[] => {
+  const unmet: string[] = []
+  const incomplete = incompleteSections(report)
+  if (incomplete.length) unmet.push(incomplete.length === 1 ? 'The incomplete section' : `The ${incomplete.length} incomplete sections`)
+  if (computeFlags(report).length && report.flagAcknowledgement !== 'yes') unmet.push('Your agreement about the unsafe conditions')
+  if (report.certification !== 'yes') unmet.push('Your certification')
+  return unmet
+}
+export const canSubmit = (report: Report) => submitUnmet(report).length === 0
+export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+
+const arcTask = (): PendingTask => ({ id: arcFlashPreEntry.id, title: arcFlashPreEntry.title, sectionId: 'arc-flash', groups: structuredClone(arcFlashPreEntry.groups), complete: false })
+/** Submit: Version 1, the status, and the arc flash pre-entry task when that area was part of today's work (DD-16). */
+export const submitReport = (report: Report, now = new Date()): Report => {
+  const arc = report.answers['arc-flash-screening'] === SCREENED_IN && !report.pendingTasks.some((task) => task.id === arcFlashPreEntry.id)
+  const next: Report = { ...report, status: report.askLeadReview ? 'awaiting_lead_review' : 'submitted', pendingTasks: arc ? [...report.pendingTasks, arcTask()] : report.pendingTasks }
+  return { ...next, versions: [{ ...createVersion(next, 'Morning report submitted'), timestamp: now.toISOString() }] }
+}
+/** Demo only: the same user approves their own report as lead. */
+export const approveAsLead = (report: Report, now = new Date()): Report => {
+  const next: Report = { ...report, status: 'submitted' }
+  return { ...next, versions: [...report.versions, { ...createVersion(next, 'Approved by lead (demo)'), timestamp: now.toISOString() }] }
+}

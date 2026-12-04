@@ -5,16 +5,16 @@ import { useFormStore } from '../form/store'
 import type { Answer, HazardRecord } from '../form/types'
 import { BottomActionBar, ChipPicker, FlagBanner, OptionList, QuestionCard, SectionCard, StepHeader, StopWorkPanel, Toast, ToggleTile } from '../ui/components'
 import { Field } from './StepForm'
+import { statusPillText as pillText } from './statusText'
 import { HazardCard, HazardRecordScreen } from './HazardRecord'
 
-const pillText = { complete: 'Complete', not_today: 'Not part of today’s work', needs_attention: 'Needs attention', incomplete: 'Incomplete' } as const
 const otherCategory = walkCategories.find((category) => category.id === 'other')!
 
 /**
  * Step 5, Walk the area. Three screens, all stored in `resume` so a reload returns to the same one:
  * the overview, one category, and one hazard record (DD-01, DD-02).
  */
-export default function WalkArea({ onBack, onReview }: { onBack: () => void; onReview: () => void }) {
+export default function WalkArea({ onBack, onReview }: { onBack: () => void; onReview: (notice?: string) => void }) {
   const { today, profile, setToday, resume, setResume } = useFormStore()
   const [notice, setNotice] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
@@ -27,12 +27,12 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
   }, [notice])
 
   const toOverview = (text?: string) => { setNotice(text ?? null); setResume({ screen: 'walk-overview', step: 4 }) }
-  const toCategory = (id: string, text?: string) => { setNotice(text ?? null); setResume({ screen: 'walk-category', step: 4, categoryId: id }) }
+  const toCategory = (id: string, text?: string) => { setNotice(text ?? null); setResume({ screen: 'walk-category', step: 4, categoryId: id, fromReview: view.fromReview }) }
   // One way to add a hazard per context: "Add a hazard you found here" in a category, "Found something else?" on the overview.
   const openRecord = (categoryId: string, returnTo: 'overview' | 'category', hazard?: HazardRecord) => {
     const source = walkCategories.find((item) => item.id === categoryId)!
     setNotice(null)
-    setResume({ screen: 'hazard-record', step: 4, categoryId, returnTo, hazardId: hazard?.id, draft: hazard ? structuredClone(hazard) : blankHazard(categoryId === 'other' ? '' : source.title) })
+    setResume({ screen: 'hazard-record', step: 4, categoryId, returnTo, fromReview: view.fromReview, hazardId: hazard?.id, draft: hazard ? structuredClone(hazard) : blankHazard(categoryId === 'other' ? '' : source.title) })
   }
   const closeRecord = (text?: string) => view.returnTo === 'category' && view.categoryId ? toCategory(view.categoryId, text) : toOverview(text)
 
@@ -41,7 +41,7 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
   }
 
   if (view.screen === 'walk-category' && category) {
-    return <CategoryScreen category={category} notice={notice} onNotice={setNotice} onBack={() => toOverview()} onDone={() => toOverview('Saved')} onAdd={() => openRecord(category.id, 'category')} onEdit={(hazard) => openRecord(category.id, 'category', hazard)}/>
+    return <CategoryScreen category={category} notice={notice} onNotice={setNotice} onBack={() => view.fromReview ? onReview() : toOverview()} onDone={() => view.fromReview ? onReview('Saved') : toOverview('Saved')} onAdd={() => openRecord(category.id, 'category')} onEdit={(hazard) => openRecord(category.id, 'category', hazard)}/>
   }
 
   const areas = walkAreasFor(profile.trade)
@@ -78,7 +78,7 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
           {otherHazards.map((hazard) => <HazardCard key={hazard.id} hazard={hazard} onEdit={() => openRecord('other', 'overview', hazard)} onRemove={() => { setToday((report) => removeHazard(report, hazard.id)); setNotice('Hazard removed') }}/>)}
         </section>
       </div>
-      <BottomActionBar back="Back" label="Continue to Review" onBack={onBack} onNext={onReview} disabled={remaining.length > 0} reason={remaining.length ? `Still needed: ${remaining.length <= 2 ? remaining.join(' and ') : `${remaining.slice(0, 2).join(', ')} and ${remaining.length - 2} more`}.` : ''}/>
+      <BottomActionBar back="Back" label="Continue to Review" onBack={onBack} onNext={() => onReview()} disabled={remaining.length > 0} reason={remaining.length ? `Still needed: ${remaining.length <= 2 ? remaining.join(' and ') : `${remaining.slice(0, 2).join(', ')} and ${remaining.length - 2} more`}.` : ''}/>
     </>
   )
 }
