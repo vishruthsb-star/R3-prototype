@@ -1,17 +1,37 @@
-import type { Trade } from './types'
+import type { Project, Trade } from './types'
 
 export type AnswerType = 'yesNoNa' | 'yesNo' | 'multiSelect' | 'option' | 'number' | 'text' | 'crewPicker'
-export interface Question { id: string; label: string; infoText?: string; answerType: AnswerType; options?: string[]; hazardWhen?: 'yes' | 'no'; stopWork?: boolean; required?: boolean; minLength?: number }
+export interface Question {
+  id: string; label: string; infoText?: string; answerType: AnswerType; options?: string[]; hazardWhen?: 'yes' | 'no'; stopWork?: boolean; required?: boolean; minLength?: number
+  /** Where the options come from when they are not fixed in the schema. */
+  optionsFrom?: 'profileSites'
+  /** Tappable example starters for a text answer (DD-12). The text itself always starts empty. */
+  starters?: string[]
+  /** Multi-select that lists only the items not chosen in another question. */
+  excludesSelectedFrom?: string
+  /** Label of the explicit "nothing applies" choice, so "none" is an answer and never a default (DD-04). */
+  noneLabel?: string
+  /** Short phrase for the "Still needed" sentence under a disabled Continue. Defaults to the label. */
+  needs?: string
+  /** Read-only content rendered straight after this question. */
+  followedBy?: 'projectDetails'
+}
 export interface WalkCategory { id: string; label: string; infoText: string; alwaysAsked: boolean; screening?: Question; questions: Question[]; mitigationChips: string[]; competentPicker?: { id: string; label: string; flag: string }; tradePriority?: Trade[] }
 export interface FormStep { id: string; label: string; alwaysAsked: boolean; questions: Question[] }
 const yn = (id: string, label: string, hazardWhen?: 'yes' | 'no', stopWork = false): Question => ({ id, label, answerType: 'yesNoNa', hazardWhen, stopWork, required: true })
 
+// [DLB] Gloves, Hearing protection, Safety boots, Electrical rated gloves, Fall protection harness. The rest are [MOCK] until ai2io sends the full list.
+export const ppeOptions = ['Hard hat', 'Safety glasses', 'High-visibility vest', 'Gloves', 'Electrical rated gloves', 'Hearing protection', 'Safety boots', 'Fall protection harness']
+
+/** Value stored in `ppe-missing` when the user taps the noneLabel option. An empty selection stays unanswered (DD-04). */
+export const NONE_SELECTED = 'none'
+
 export const formSteps: FormStep[] = [
   { id: 'site-project', label: 'Site and project', alwaysAsked: true, questions: [
     // [DLB]
-    { id: 'site', label: 'Site', answerType: 'option', required: true },
+    { id: 'site', label: 'Site', answerType: 'option', optionsFrom: 'profileSites', required: true },
     // [DLB] [MOCK]
-    { id: 'project', label: 'Project', answerType: 'option', options: ['Hall B Fit-out', 'Hall A Commissioning'], required: true },
+    { id: 'project', label: 'Project', answerType: 'option', options: ['Hall B Fit-out', 'Hall A Commissioning'], required: true, followedBy: 'projectDetails' },
     // [DLB] [MOCK]
     { id: 'vehicle-access', label: 'Vehicle access', answerType: 'option', options: ['Standard access & parking', 'Restricted access', 'Escort required'], required: true },
     // [DLB]
@@ -23,7 +43,7 @@ export const formSteps: FormStep[] = [
   ] },
   { id: 'crew', label: 'Crew on site today', alwaysAsked: true, questions: [
     // [RESEARCH: DD-11] [MOCK]
-    { id: 'same-crew', label: 'Same crew as your last report?', answerType: 'yesNo', required: true },
+    { id: 'same-crew', label: 'Same crew as your last report?', answerType: 'crewPicker', required: true },
   ] },
   { id: 'plan', label: 'Plan of the day', alwaysAsked: true, questions: [
     // [DLB]
@@ -37,13 +57,13 @@ export const formSteps: FormStep[] = [
     // [RESEARCH]
     { id: 'work-type', label: 'Work type', answerType: 'option', options: ['Installation', 'Maintenance', 'Commissioning', 'Testing', 'Observation only'], required: true },
     // [DLB] [RESEARCH: DD-12]
-    { id: 'plan-of-day', label: 'Plan of the day', infoText: 'If the plan changes later, use Update report.', answerType: 'text', required: true, minLength: 10 },
+    { id: 'plan-of-day', label: 'Plan of the day', infoText: 'If the plan changes later, use Update report.', answerType: 'text', required: true, minLength: 10, starters: ['Install cable tray…', 'Pull and terminate feeders…', 'Functional testing of…'] },
   ] },
   { id: 'ppe', label: 'PPE', alwaysAsked: true, questions: [
     // [DLB] [RESEARCH: DD-09]
-    { id: 'ppe-have', label: 'What PPE do you have with you today?', answerType: 'multiSelect', required: true },
+    { id: 'ppe-have', label: 'What PPE do you have with you today?', answerType: 'multiSelect', options: ppeOptions, needs: 'The PPE you have', required: true },
     // [DLB] [RESEARCH: DD-09]
-    { id: 'ppe-missing', label: 'What are you missing?', answerType: 'multiSelect', required: true },
+    { id: 'ppe-missing', label: 'What are you missing?', answerType: 'multiSelect', options: ppeOptions, excludesSelectedFrom: 'ppe-have', noneLabel: "I'm not missing anything", needs: "What you are missing, or \"I'm not missing anything\"", required: true },
   ] },
 ]
 
@@ -77,3 +97,25 @@ walkCategories.push(
 )
 export const alwaysAskedSections = [...formSteps.filter((step) => step.alwaysAsked).map((step) => step.id), ...walkCategories.filter((category) => category.alwaysAsked).map((category) => category.id)]
 export const orderedCategories = (trade: Trade) => { const priority = walkCategories.filter((c) => c.tradePriority?.includes(trade)); return [...walkCategories.filter((c) => c.alwaysAsked), ...priority, ...walkCategories.filter((c) => !c.alwaysAsked && !priority.includes(c))] }
+
+export const totalSteps = 6
+/** Names shown in the next-step preview. Steps 1-4 come from formSteps; 5 and 6 are built in later volumes. */
+export const reportStepTitles = [...formSteps.map((step) => step.label), 'Walk the area', 'Review and submit']
+
+/** Rows of the read-only Project details card (section 1). `call` makes the value a tap-to-call button. */
+export const projectDetailFields: { label: string; key: keyof Project; call?: boolean }[] = [
+  { label: 'Client', key: 'client' }, { label: 'Location', key: 'location' }, { label: 'City/State', key: 'cityState' },
+  { label: 'Site emergency contact', key: 'emergencyContact', call: true }, { label: "Client's representative/title", key: 'clientRepresentative' },
+  { label: 'Lead engineer', key: 'leadEngineer' }, { label: 'Facility/site owner', key: 'facilityOwner' },
+]
+
+/** Section 2 copy. */
+export const crewCopy = {
+  confirmYes: 'Yes, same crew', edit: 'Edit', add: 'Add person', remove: 'Remove',
+  directoryHeading: 'Add person', search: 'Search DLB employees', outside: 'Add someone outside DLB',
+  added: 'Added to your report', removed: 'Removed from your report',
+}
+/** Fields for "Add someone outside DLB". Name is required. */
+export const outsidePersonFields = [
+  { id: 'name', label: 'Name', required: true }, { id: 'company', label: 'Company' }, { id: 'email', label: 'Email' }, { id: 'role', label: 'Role' },
+] as const

@@ -18,3 +18,15 @@ html.is-embedded .top{min-height:calc(96px + var(--island-top));padding-top:calc
 /* Portal content is bounded by its owning document without disabling vertical interaction. */
 .k-animation-container,.k-popup,.k-list-container,.k-list-content,.k-dialog-wrapper,.k-dialog-content{min-width:0;max-width:100vw}
 .k-dialog-wrapper,.k-dialog-content{overflow-x:hidden}
+
+/* Shell layout (Vol 3 classes): a full-height column so step screens can pin their action bar above the bottom navigation. */
+.final-shell{display:flex;flex-direction:column;height:100svh;background:#fff;color:#15232d;font-size:17px;line-height:1.45}
+.final-screen{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+.final-header,.final-content{padding:16px}
+.final-header{padding-bottom:0}
+.final-primary{min-height:56px;width:100%;margin:12px 0;border:0;border-radius:6px;background:#005a9c;color:#fff;font-weight:700}
+.final-nav{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid #60717c;background:#fff}
+.final-nav button{min-height:64px;border:0;background:#fff;color:#334955;font-size:.875rem}
+.final-nav [aria-current=page]{color:#005a9c;font-weight:700;box-shadow:inset 0 3px #005a9c}
+html.is-embedded .final-shell{height:100%}
+html.is-embedded .final-screen{padding-top:var(--island-top)}

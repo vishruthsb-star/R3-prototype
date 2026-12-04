@@ -1,0 +1,36 @@
+/* Report steps 1-4. Layout only: colours and touch sizes come from ui/tokens.css and ui/components.css. */
+.steps{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--ui-bg)}
+.steps-scroll{flex:1;min-height:0;overflow:auto;padding:var(--ui-pad)}
+.steps-scroll header h1{font-size:26px;line-height:1.2;margin:0 0 4px}
+.steps-scroll header p{margin:4px 0}
+.steps-scroll header{margin-bottom:16px}
+.steps .ui-bottom{position:static;grid-template-columns:minmax(0,1fr) minmax(0,2fr);row-gap:0;column-gap:8px}
+.steps .ui-bottom button{text-align:center}
+.steps .ui-bottom .ui-reason{grid-column:1/-1;margin:0;font-weight:700}
+.steps .ui-bottom .ui-reason:not(:empty){margin-bottom:8px}
+.steps .ui-bottom button:disabled{opacity:.55}
+.steps .ui-toast{position:sticky;top:8px;z-index:5;font-weight:700}
+.step-card{border:2px solid var(--ui-border);border-radius:8px;padding:var(--ui-pad);margin-block:12px}
+.step-details{margin:0}
+.step-details>div{padding:8px 0;border-bottom:1px solid #dce4e8}
+.step-details>div:last-child{border-bottom:0}
+.step-details dt{font-size:15px;color:var(--ui-muted)}
+.step-details dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.step-call{display:flex;align-items:center;justify-content:center;margin-top:8px;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.step-none{margin-top:8px}
+.step-none .ui-tiles{grid-template-columns:1fr}
+.steps .ui-options{grid-template-columns:1fr}
+.crew-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.crew-list>li{display:flex;align-items:center;gap:12px;min-height:var(--ui-touch)}
+.crew-person{flex:1;min-width:0;display:grid}
+.crew-person span{color:var(--ui-muted)}
+.crew-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.crew-remove{flex:none;min-width:96px;text-align:center;border-color:var(--ui-danger);color:var(--ui-danger)}
+.crew-add{width:100%;text-align:center}
+.crew-directory>li{display:block}
+.crew-pick{width:100%;display:flex;flex-direction:column;gap:2px}
+.crew-pick:disabled{opacity:.6}
+.crew-pick em{font-style:normal;font-weight:700}
+.steps .ui-question{margin-block:12px}
+@media(max-width:359px){.crew-actions{grid-template-columns:1fr}}
+.crew-actions .ui-button{text-align:center}
