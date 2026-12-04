@@ -3,7 +3,7 @@ import { areasDone, areasRemaining, blankHazard, categoryProgress, computeFlags,
 import { SCREENED_IN, SCREENED_OUT, reportStepTitles, walkCategories, type WalkCategory } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { Answer, HazardRecord } from '../form/types'
-import { ActionButton, BottomActionBar, ChipPicker, FlagBanner, OptionList, QuestionCard, SectionCard, StepHeader, StopWorkPanel, Toast, ToggleTile } from '../ui/components'
+import { ActionButton, BottomActionBar, ChipPicker, FlagBanner, OptionList, QuestionCard, SectionCard, StepHeader, StopWorkPanel, Toast, ToggleTile, Card } from '../ui/components'
 import { Field } from './StepForm'
 import { statusPillText as pillText } from './statusText'
 import { HazardCard, HazardRecordScreen } from './HazardRecord'
@@ -58,7 +58,7 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
         <p className="walk-summary" role="status">{areasDone(today, profile.trade)} of {areas.length} areas done</p>
         {profile.role === 'Observer' && skippable.length > 0 && !asking && <ActionButton className="walk-na" onClick={() => setAsking(true)}>Mark other sections not applicable</ActionButton>}
         {asking && (
-          <section className="step-card" role="alertdialog" aria-labelledby="na-title">
+          <Card role="alertdialog" labelledBy="na-title">
             <h2 className="ui-label" id="na-title">Mark these as not part of today’s work?</h2>
             <ul className="walk-list">{skippable.map((item) => <li key={item.id}>{item.title}</li>)}</ul>
             <p className="ui-help">Areas you have already answered are not changed. Access and walkways and Lighting, air and noise are always asked.</p>
@@ -66,7 +66,7 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
               <ActionButton primary onClick={() => { setToday((report) => markNotApplicable(report, skippable.map((item) => item.id))); setAsking(false); setNotice('Saved') }}>Mark them</ActionButton>
               <ActionButton onClick={() => setAsking(false)}>Cancel</ActionButton>
             </div>
-          </section>
+          </Card>
         )}
         {areas.map((area) => {
           const progress = categoryProgress(today, area)
@@ -74,10 +74,10 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
           const detail = progress.skipped ? 'Nothing more to answer' : `${progress.answered} of ${progress.total} answered${hazards ? ` · ${hazards} hazard${hazards === 1 ? '' : 's'} added` : ''}`
           return <SectionCard key={area.id} title={area.title} status={pillText[sectionStatus(today, area.id)]} detail={detail} onClick={() => toCategory(area.id)}/>
         })}
-        <section className="ui-question">
-          <ActionButton className="walk-other" onClick={() => openRecord('other', 'overview')}><strong>Found something else?</strong><span>{otherCategory.title}</span></ActionButton>
+        <Card tappable className="walk-other" onClick={() => openRecord('other', 'overview')}><strong>Found something else?</strong><span>{otherCategory.title}</span></Card>
+        <div className="walk-hazards">
           {otherHazards.map((hazard) => <HazardCard key={hazard.id} hazard={hazard} onEdit={() => openRecord('other', 'overview', hazard)} onRemove={() => { setToday((report) => removeHazard(report, hazard.id)); setNotice('Hazard removed') }}/>)}
-        </section>
+        </div>
       </div>
       <BottomActionBar back="Back" label="Continue to Review" onBack={onBack} onNext={() => onReview()} disabled={remaining.length > 0} reason={remaining.length ? `Still needed: ${remaining.length <= 2 ? remaining.join(' and ') : `${remaining.slice(0, 2).join(', ')} and ${remaining.length - 2} more`}.` : ''}/>
     </>
@@ -142,10 +142,10 @@ function CategoryScreen({ category, notice, onNotice, onBack, onDone, onAdd, onE
             )}
 
             {category.id === 'height' && (
-              <section className="ui-question">
-                <ActionButton className="walk-link" aria-expanded={inspection} onClick={() => setInspection(!inspection)}>Equipment inspection: outside this prototype</ActionButton>
+              <div className="walk-inspection">
+                <Card tappable expanded={inspection} indicator={inspection ? '▴' : '▾'} onClick={() => setInspection(!inspection)}>Equipment inspection: outside this prototype</Card>
                 {inspection && <p className="ui-help" role="status">Harness and lanyard inspection is not part of this prototype.</p>}
-              </section>
+              </div>
             )}
             {category.id === 'arc-flash' && <FlagBanner heading="Pre-entry authorization" text="This becomes a task to complete before entering the arc flash boundary."/>}
           </>

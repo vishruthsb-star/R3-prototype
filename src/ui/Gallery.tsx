@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ActionButton, BottomActionBar, NavButton, PrimaryActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
+import { ActionButton, BottomActionBar, Card, NavButton, PrimaryActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
 
 /**
  * Development-only gallery (open /?gallery=1). Every component in components.tsx appears here in every state it can be in,
@@ -43,6 +43,10 @@ function LivePicker({ multiline }: { multiline?: boolean }) {
 function LivePhoto() {
   const [photo, setPhoto] = useState<string>()
   return <PhotoPicker value={photo} onChange={setPhoto}/>
+}
+function LiveCard() {
+  const [open, setOpen] = useState(false)
+  return <><Card tappable expanded={open} indicator={open ? '▴' : '▾'} onClick={() => setOpen(!open)}>Version 2 · 9:41 AM · Update saved</Card>{open && <p className="ui-help" role="status">Hazard added: Open floor tile near rack row 14.</p>}</>
 }
 function LiveBar() {
   const [blocked, setBlocked] = useState(true)
@@ -144,6 +148,21 @@ export default function Gallery() {
         <State label="Blocked, with the reason (press the primary button to hear it)"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop} disabled reason="Still needed: Site, Project and 2 more."/></State>
         <State label="One primary action (Home): Start, Continue or View"><PrimaryActionBar label="Continue report: Step 2 of 6, Crew on site today" onClick={noop}/></State>
         <State label="Live"><LiveBar/></State>
+      </Section>
+
+      <Section title="Card">
+        <State label="Static: Kendo Card look (1px border, 9px radius, 16px padding, no shadow)"><Card label="Static card"><h3 className="ui-label">Today</h3><p>Last updated: 9:41 AM</p><p>1 hazard · 1 flag · 0 pending tasks</p></Card></State>
+        <State label="Static tones: icon and words carry the state, the tint is extra">
+          <Card tone="warning" role="status"><strong><span aria-hidden="true">⚠</span> Flagged for review</strong><br/>Immediate danger</Card>
+          <Card tone="danger" role="alert"><strong><span aria-hidden="true">⛔</span> Stop work</strong><br/>Contact the PM or Safety Director before continuing.</Card>
+          <Card tone="success"><strong><span aria-hidden="true">✓</span> Resolved</strong><br/>Tile replaced and area reopened.</Card>
+          <Card tone="info"><strong>Hazard record</strong><br/>One hazard, clearly contained.</Card>
+        </State>
+        <State label="Tappable: one real button, chevron, 56px or more"><Card tappable onClick={noop}><strong>Access and walkways</strong><span className="ui-section-detail">0 of 7 answered</span></Card></State>
+        <State label="Tappable: pressed"><Card tappable pressed onClick={noop}><strong>Lighting, air and noise</strong><span className="ui-section-detail">3 of 5 answered</span></Card></State>
+        <State label="Tappable: focused (the ring is drawn inside the card)"><Card tappable focused onClick={noop}><strong>Electrical and stored energy</strong><span className="ui-section-detail">Nothing more to answer</span></Card></State>
+        <State label="Tappable: disabled"><Card tappable disabled onClick={noop}><strong>Maria Lopez</strong><em>Already in your report</em></Card></State>
+        <State label="Tappable: expandable (live)"><LiveCard/></State>
       </Section>
 
       <Section title="ActionButton and NavButton">

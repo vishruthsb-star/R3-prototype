@@ -3,7 +3,7 @@ import { FormStoreProvider, useFormStore } from './form/store'
 import { computeFlags, firstIncompleteFormStep, formatTime, hasStarted } from './form/logic'
 import { projects } from './form/mockData'
 import { reportStepTitles } from './form/schema'
-import { ActionButton, BottomActionBar, NavButton, OptionList, PrimaryActionBar, TextField } from './ui/components'
+import { ActionButton, BottomActionBar, NavButton, OptionList, PrimaryActionBar, TextField, Card } from './ui/components'
 import ReportSteps from './steps/ReportSteps'
 import Submitted from './steps/Submitted'
 import UpdateFlow from './steps/UpdateFlow'
@@ -23,12 +23,12 @@ function Home({go}:{go:(x:Route)=>void}){
   const label=today.status!=='draft'?"View today's report":hasStarted(today)?`Continue report: Step ${at+1} of 6, ${reportStepTitles[at]}`:"Start today's report"
   // The primary action sits in a bar above the bottom navigation (thumb zone), outside the scrolling content, so nothing scrolls under it.
   return <main className="home ui"><div className="home-scroll"><header className="home-header"><p>{new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric'}).format(new Date())}</p><h1 data-screen-heading tabIndex={-1}>Good morning, {profile.fullName.split(' ')[0]}</h1></header><p className="ui-help">This demo doesn't send reports.</p>
-    <section className="final-card"><h2>Site emergency contact</h2><a className="ui-button" href="tel:+15715550142">{projects[0].emergencyContact}</a></section>
-    {started&&<section className="final-card"><h2>Today</h2><p>Last updated: {today.versions.length?formatTime(today.versions.at(-1)!.timestamp):'Not submitted yet'}</p><p>{count(today.hazards.length,'hazard')} · {count(computeFlags(today).length,'flag')} · {count(today.pendingTasks.length,'pending task')}</p></section>}
+    <Card><h2>Site emergency contact</h2><a className="ui-button" href="tel:+15715550142">{projects[0].emergencyContact}</a></Card>
+    {started&&<Card><h2>Today</h2><p>Last updated: {today.versions.length?formatTime(today.versions.at(-1)!.timestamp):'Not submitted yet'}</p><p>{count(today.hazards.length,'hazard')} · {count(computeFlags(today).length,'flag')} · {count(today.pendingTasks.length,'pending task')}</p></Card>}
   </div><PrimaryActionBar label={label} onClick={()=>go(today.status==='draft'?'step':'submitted')}/></main>
 }
 // @screen Sign-up (3 pages, with Skip) | Sign-up | DD-03, DD-05, DD-22
 function Signup({p,setP,done}:{p:number;setP:(n:number)=>void;done:()=>void}){const{profile,setProfile}=useFormStore();return <main className="final-signup ui"><p>You'll only enter this once. Daily reports use it automatically.</p><h1 data-screen-heading tabIndex={-1}>{p===0?'You':p===1?'Your role and trade':'Your sites'}</h1>{p===0&&<><TextField label="Full name" value={profile.fullName} onChange={fullName=>setProfile({...profile,fullName})}/><TextField label="Company" value={profile.company} onChange={company=>setProfile({...profile,company})}/><TextField label="Email" value={profile.email} onChange={email=>setProfile({...profile,email})}/><ActionButton onClick={done}>Skip, use demo profile</ActionButton></>}{p===1&&<OptionList options={['Field worker','Lead','Observer']} value={profile.role} onChange={role=>setProfile({...profile,role:role as typeof profile.role})}/>} {p===2&&<OptionList options={['Data Center Site A','Data Center Site B']} value={profile.defaultSites[0]} onChange={site=>setProfile({...profile,defaultSites:[site]})}/>}<BottomActionBar back="Back" label={p===2?'Finish':'Continue'} onBack={()=>setP(Math.max(0,p-1))} onNext={()=>p===2?done():setP(p+1)}/></main>}
 // @screen Profile | Profile | DD-03, DD-20
-function Profile(){const{profile,setProfile,resetDemo}=useFormStore();return <main className="final-content"><h1 data-screen-heading tabIndex={-1}>Profile</h1><div className="final-stack"><TextField label="Full name" value={profile.fullName} onChange={fullName=>setProfile({...profile,fullName})}/><TextField label="Company" value={profile.company} onChange={company=>setProfile({...profile,company})}/><TextField label="Email" value={profile.email} onChange={email=>setProfile({...profile,email})}/><ActionButton onClick={resetDemo}>Reset demo</ActionButton></div></main>}
+function Profile(){const{profile,setProfile,resetDemo}=useFormStore();return <main className="final-content"><h1 data-screen-heading tabIndex={-1}>Profile</h1><Card><div className="final-stack"><TextField label="Full name" value={profile.fullName} onChange={fullName=>setProfile({...profile,fullName})}/><TextField label="Company" value={profile.company} onChange={company=>setProfile({...profile,company})}/><TextField label="Email" value={profile.email} onChange={email=>setProfile({...profile,email})}/><ActionButton onClick={resetDemo}>Reset demo</ActionButton></div></Card></main>}
 export default function App(){return <FormStoreProvider><Shell/></FormStoreProvider>}

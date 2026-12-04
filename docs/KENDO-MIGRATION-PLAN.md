@@ -470,7 +470,7 @@ Two new exports in `src/ui/components.tsx`, both in the gallery. `ActionButton` 
 
 | Hand-built | Closest Kendo | Why it stayed |
 |---|---|---|
-| Cards (`.step-card`, `.final-card`, `.ui-question`, QuestionCard) | `Card` (kendo-react-layout, not installed) | Kendo's Card is a styled div with no behavior; ours are `<section>`s with labels and tested semantics. Adding a package for a div adds weight and no accessibility. They use Kendo's tokens for color, radius and spacing. |
+| ~~Cards (`.step-card`, `.final-card`, `.ui-question`, QuestionCard)~~ | `Card` | **Superseded by section 9**: every card is now the shared Kendo `Card`. |
 | Tap-to-call link (`a.ui-button`) | none | Kendo's Button renders a `<button>`; a phone number must be a link (`tel:`). It shares the button's classes. |
 | The two inline confirm panels (Observer "Mark them", hazard "Remove") | `Dialog` | Kendo's Dialog is a modal. These are inline `role="alertdialog"` blocks; a modal would change the flow, which is out of scope. They now use `ActionButton`. |
 | Version timeline | `Timeline`, `ExpansionPanel` | Premium or layout packages; ours is an `<ol>` of disclosure buttons (now Kendo Buttons). |
@@ -482,3 +482,15 @@ Two new exports in `src/ui/components.tsx`, both in the gallery. `ActionButton` 
 ### Checks
 
 vitest 73/73, Playwright 65/65 (axe 7:1, 56px targets, keyboard, responsive, smoke, tasks, gallery), `tsc` and ESLint clean, `npm run build` clean. Bundle: JS 101.7 kB gzip (was 100.7), CSS 20.4 kB gzip (was 20.2). Screenshots of Sign-up, Home, step 2, the Walk overview, Review, Submitted and Update at 393px and Home at 1280px were reviewed; the navigation rail highlight was the one visual defect, fixed. Reports, Profile, step 1, a Walk category and the Hazard record were captured but not inspected by eye; the axe and target-size audits cover them.
+
+---
+
+## 9. Cards: one Kendo Card, static and tappable
+
+Every hand-built card and bordered box is now one `Card` in `src/ui/components.tsx`, built on the free Kendo `Card` and `CardBody` from `@progress/kendo-react-layout` (added as an exact 16.3.0 dependency; its Card does not call the license check). Section 8 had kept cards custom because the package was not installed and the Card has no behavior; that decision is reversed because the card is now the one place the app's look is defined. The values, with their token names, are in `docs/CARD-STYLING.md`.
+
+- **What the installed theme really defines:** a 1px border in `--kendo-color-border`, radius `--kendo-border-radius-lg`, body padding `--kendo-spacing-4`, background `--kendo-color-surface-alt`, and **no shadow**. The shadowed card the brief described is not in the Default theme, so neither variant has one.
+- **Static:** the Kendo card as found. **Tappable:** the same card whose only child is one Kendo `Button` that fills it: a real button with an accessible name, at least 56px high, with a chevron (or ▾/▴ for an expandable card), a 3:1 border and a focus ring drawn inside the card (the card clips its overflow).
+- **Replaced:** Home cards, Today, emergency contact, Walk-the-area section cards, hazard cards and the hazard-record frame, Review sections, Reports rows, Profile, the Submitted summary, version timeline entries, the "Found something else?" and equipment-inspection rows, Add-person directory entries, the flag banner, the stop-work panel and the toast.
+- **Removed CSS:** `.step-card`, `.final-card`, `.ui-question`, `.ui-section`, `.ui-panel`, `.ui-flag`/`.ui-stop`/`.ui-toast` styling, `.walk-hazard` and `.hazard-record` boxes, `.report-row`, `.timeline-row`, `.crew-pick`, `.walk-link` and `.review-unsafe`/`.review-incomplete` backgrounds, and every 2px card border.
+- **State is never shadow alone:** tones (`warning`, `danger`, `success`, `info`) tint the card and mark its start edge, and every flag, stop-work panel, status and toast keeps its icon and words.

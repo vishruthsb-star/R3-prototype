@@ -3,7 +3,7 @@ import { addCrewMember, blankHazard, computeFlags, continueReason, removeCrewMem
 import { crewCopy, formSteps, resolutionStarters, reviewCopy, updateOptions } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { Report, UpdateKind, UpdateSession } from '../form/types'
-import { BottomActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, QuestionCard, SegmentedAnswer, ToggleTile } from '../ui/components'
+import { BottomActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, QuestionCard, SegmentedAnswer, ToggleTile, Card } from '../ui/components'
 import { answerTaskItem, commitUpdate, completeTask, crewChange, flagDiff, needsAcknowledgement, newSession, openTasks, recheckQuestions, resolveHazard, startAreaChange, taskGroupDone, taskGroupItems, unresolvedHazards, updateSummary } from '../form/update'
 import { AddPerson, CrewPanel } from './CrewPanel'
 import { FlagGroups } from './FlagGroups'
@@ -80,12 +80,12 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
     }
     return screen('Save update', undefined, (
       <>
-        <section className="step-card" aria-label="What will be saved">
+        <Card label="What will be saved">
           <h2 className="ui-label">{summary}</h2>
           <p className="ui-help">This will be saved as Version {today.versions.length + 1}.</p>
-        </section>
+        </Card>
         {diff.added.length > 0 && (
-          <section className="step-card review-unsafe" aria-labelledby="upd-unsafe">
+          <Card tone="warning" labelledBy="upd-unsafe">
             <h2 className="ui-label" id="upd-unsafe"><span aria-hidden="true">⚠</span> {reviewCopy.unsafeHeading}</h2>
             <FlagGroups flags={diff.added}/>
             {mustAcknowledge && (
@@ -94,7 +94,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
                 <p className="ui-help">{reviewCopy.acknowledgeNote}</p>
               </>
             )}
-          </section>
+          </Card>
         )}
         {diff.cleared.length > 0 && <FlagBanner heading="Flags cleared" text={diff.cleared.map((flag) => flag.message).join('. ')}/>}
       </>
@@ -205,7 +205,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
         {items.map((item) => {
           const value = task.answers?.[item.key] ?? ''
           return item.unit
-            ? <section key={item.key} className="ui-question"><NumberField label={item.label} unit={item.unit} value={value} onChange={(next) => editDraft((current) => answerTaskItem(current, task.id, item.key, next))}/></section>
+            ? <Card key={item.key}><NumberField label={item.label} unit={item.unit} value={value} onChange={(next) => editDraft((current) => answerTaskItem(current, task.id, item.key, next))}/></Card>
             : (
               <QuestionCard key={item.key} label={item.label}>
                 <SegmentedAnswer label={item.label} value={value === 'yes' || value === 'no' || value === 'na' ? value : 'unanswered'} onChange={(next) => editDraft((current) => answerTaskItem(current, task.id, item.key, next))}/>

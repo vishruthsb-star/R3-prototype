@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { employeeDirectory, lastCrew } from '../form/mockData'
 import { crewCopy, outsidePersonFields, reportStepTitles, type Question } from '../form/schema'
 import type { CrewMember, Report } from '../form/types'
-import { ActionButton, BottomActionBar, StepHeader, TextField } from '../ui/components'
+import { ActionButton, BottomActionBar, StepHeader, TextField, Card } from '../ui/components'
 
 export interface CrewActions {
   confirmSame: () => void
@@ -23,7 +23,7 @@ export function CrewPanel({ question, report, actions }: { question: Question; r
   return (
     <>
       {!answered && (
-        <section className="step-card" aria-labelledby="same-crew-heading">
+        <Card labelledBy="same-crew-heading">
           <h2 className="ui-label" id="same-crew-heading">{question.label}</h2>
           <ul className="crew-list" aria-label="Your last report's crew">
             {lastCrew.map((person) => <li key={person.id}><PersonLine person={person}/></li>)}
@@ -32,10 +32,10 @@ export function CrewPanel({ question, report, actions }: { question: Question; r
             <ActionButton primary onClick={actions.confirmSame}>{crewCopy.confirmYes}</ActionButton>
             <ActionButton onClick={actions.edit}>{crewCopy.edit}</ActionButton>
           </div>
-        </section>
+        </Card>
       )}
       {(answered || report.crew.length > 0) && (
-        <section className="step-card" aria-labelledby="crew-list-heading">
+        <Card labelledBy="crew-list-heading">
           <h2 className="ui-label" id="crew-list-heading">People on your report ({report.crew.length})</h2>
           {report.answers[question.id] === 'yes' && <p className="ui-help">Same crew as your last report.</p>}
           {report.crew.length === 0 && <p className="ui-help">No one is on your report yet.</p>}
@@ -48,7 +48,7 @@ export function CrewPanel({ question, report, actions }: { question: Question; r
             ))}
           </ul>
           <ActionButton className="crew-add" onClick={actions.add}>{crewCopy.add}</ActionButton>
-        </section>
+        </Card>
       )}
     </>
   )
@@ -69,9 +69,9 @@ export function AddPerson({ report, onAdd, onBack, plain = false }: { report: Re
         <div className="steps-scroll">
           {plain ? <header><h1 data-screen-heading tabIndex={-1}>{crewCopy.outside}</h1></header> : <StepHeader title={crewCopy.outside} step={2} next={reportStepTitles[2]}/>}
           {outsidePersonFields.map((field) => (
-            <section className="ui-question" key={field.id}>
+            <Card key={field.id}>
               <TextField label={field.label} type={field.id === 'email' ? 'email' : 'text'} autoComplete={field.id === 'email' ? 'email' : 'off'} helper={'required' in field ? undefined : 'Optional'} value={draft[field.id] ?? ''} onChange={(value) => setDraft((current) => ({ ...current, [field.id]: value }))}/>
-            </section>
+            </Card>
           ))}
         </div>
         <BottomActionBar back="Back" label={crewCopy.add} onBack={() => setOutside(false)} disabled={nameMissing} reason="Enter a name to add this person."
@@ -84,18 +84,18 @@ export function AddPerson({ report, onAdd, onBack, plain = false }: { report: Re
     <>
       <div className="steps-scroll">
         {plain ? <header><h1 data-screen-heading tabIndex={-1}>{crewCopy.directoryHeading}</h1></header> : <StepHeader title={crewCopy.directoryHeading} step={2} next={reportStepTitles[2]}/>}
-        <section className="ui-question">
+        <Card>
           <TextField label={crewCopy.search} value={query} onChange={setQuery}/>
-        </section>
+        </Card>
         <ul className="crew-list crew-directory" aria-label="DLB employees">
           {matches.map((person) => {
             const already = report.crew.some((member) => member.id === person.id)
             return (
               <li key={person.id}>
-                <ActionButton className="crew-pick" disabled={already} onClick={() => onAdd(person)}>
+                <Card tappable className="crew-pick" disabled={already} onClick={() => onAdd(person)}>
                   <PersonLine person={person}/>
                   {already && <em>Already in your report</em>}
-                </ActionButton>
+                </Card>
               </li>
             )
           })}

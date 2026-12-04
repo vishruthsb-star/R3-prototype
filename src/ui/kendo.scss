@@ -4,6 +4,7 @@
 @use '@progress/kendo-theme-default/scss/index.scss' as *;
 
 @include kendo-button--styles();
+@include kendo-card--styles();
 @include kendo-textbox--styles();
 @include kendo-textarea--styles();
 @include kendo-progressbar--styles();

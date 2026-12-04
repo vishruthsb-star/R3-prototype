@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { button, radio, scenario, seed } from './helpers'
+import { TOOLS } from './colour'
 import { screens } from './screens'
 
 /**
@@ -7,18 +8,6 @@ import { screens } from './screens'
  * (WCAG 1.4.11; text is held to 7:1 by the axe audits), and a focus ring is never clipped or missing.
  * Colours are read as the browser resolves them (Kendo's tokens use oklch and relative colours), by painting them on a canvas.
  */
-const TOOLS = `
-window.__tools = (() => {
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  const rgba = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255] }
-  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
-  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
-  const behind = (el) => { for (let n = el.parentElement; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0.99) return c } return [255, 255, 255, 1] }
-  const name = (el) => el.tagName.toLowerCase() + ' "' + (el.getAttribute('aria-label') || el.innerText || el.value || el.className).toString().trim().replace(/\\s+/g, ' ').slice(0, 30) + '"'
-  return { rgba, ratio, behind, name }
-})()
-`
 
 async function withTools(page: Page) { await page.addInitScript({ content: TOOLS }) }
 
@@ -45,7 +34,7 @@ test.describe('no state is colour alone', () => {
     expect(pills.length).toBeGreaterThan(0)
     for (const pill of pills) { expect(pill.icon, 'status icon').not.toBe(''); expect(pill.words.length, 'status words').toBeGreaterThan(3) }
     await seed(page, { walk: 'all', hazard: true, orientation: 'no', resume: { screen: 'step', step: 5 } })
-    const flags = await page.locator('.review-unsafe .flag-group h3').evaluateAll((els) => els.map((el) => ({ icon: el.querySelector('[aria-hidden=true]')?.textContent?.trim() ?? '', text: el.textContent ?? '' })))
+    const flags = await page.locator('.flag-group h3').evaluateAll((els) => els.map((el) => ({ icon: el.querySelector('[aria-hidden=true]')?.textContent?.trim() ?? '', text: el.textContent ?? '' })))
     expect(flags.length, 'Review lists the flags').toBeGreaterThan(0)
     for (const flag of flags) { expect(flag.icon).not.toBe(''); expect(flag.text.trim().length).toBeGreaterThan(4) }
     const banners = await page.locator('.ui-flag, .ui-stop').evaluateAll((els) => els.map((el) => ({ icon: el.querySelector('strong [aria-hidden=true]')?.textContent?.trim() ?? '', words: el.querySelector('strong')?.textContent ?? '' })))
@@ -89,7 +78,7 @@ test.describe('contrast of controls and focus rings', () => {
       const weak = await page.evaluate(() => {
         const t = (window as never as { __tools: { rgba: (c: string) => number[]; ratio: (a: number[], b: number[]) => number; behind: (el: Element) => number[]; name: (el: Element) => string } }).__tools
         const out: string[] = []
-        for (const el of document.querySelectorAll<HTMLElement>('.k-button:not(.ui-nav-item), .k-input, .ui-file')) {
+        for (const el of document.querySelectorAll<HTMLElement>('.k-button:not(.ui-nav-item), .k-input, .ui-file, .ui-card--tappable')) {
           const rect = el.getBoundingClientRect(); if (!rect.width || (el as HTMLButtonElement).disabled || el.classList.contains('review-link')) continue
           const s = getComputedStyle(el); const back = t.behind(el)
           const marks: number[][] = []

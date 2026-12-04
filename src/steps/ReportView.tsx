@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { computeFlags, formatTime, hazardCategoryOptions } from '../form/logic'
 import { reviewCopy } from '../form/schema'
 import type { HazardRecord, Report } from '../form/types'
-import { ActionButton, Toast } from '../ui/components'
+import { ActionButton, Toast, Card } from '../ui/components'
 import { FlagGroups } from './FlagGroups'
 
 const statusWords = { draft: 'Not submitted yet', awaiting_lead_review: 'Waiting for lead review', submitted: 'Submitted' } as const
@@ -17,12 +17,12 @@ function HazardGroups({ hazards }: { hazards: HazardRecord[] }) {
         <div key={category} className="hazard-group">
           <h3>{category}</h3>
           {hazards.filter((hazard) => hazard.category === category).map((hazard) => (
-            <article key={hazard.id} className={`walk-hazard${hazard.resolved ? ' is-resolved' : ''}`}>
+            <Card key={hazard.id} role="article" tone={hazard.resolved ? 'success' : 'warning'} className="walk-hazard">
               <p><strong>{hazard.whatWhere}</strong></p>
               {hazard.resolved
                 ? <p><span className="ui-status ui-complete">✓ Resolved</span> <span className="ui-help">{hazard.resolvedAt ? `at ${formatTime(hazard.resolvedAt)}` : ""}: {hazard.resolutionNote || "no note"}</span></p>
                 : <p className="ui-help">{hazard.urgency === 'unanswered' ? '' : hazard.urgency}</p>}
-            </article>
+            </Card>
           ))}
         </div>
       ))}
@@ -41,9 +41,9 @@ function Timeline({ report }: { report: Report }) {
         const expanded = open === version.number
         return (
           <li key={version.number}>
-            <ActionButton className="timeline-row" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : version.number)}>
-              <span>Version {version.number} · {formatTime(version.timestamp)} · {version.summary}</span><span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-            </ActionButton>
+            <Card tappable className="timeline-row" expanded={expanded} indicator={expanded ? '▴' : '▾'} onClick={() => setOpen(expanded ? null : version.number)}>
+              <span>Version {version.number} · {formatTime(version.timestamp)} · {version.summary}</span>
+            </Card>
             {expanded && <ul className="timeline-changes">{(version.changes?.length ? version.changes : [version.summary]).map((change, i) => <li key={i}>{change}</li>)}</ul>}
           </li>
         )
@@ -74,22 +74,22 @@ export default function ReportView({ report, readOnly = false, notice, title, on
       <p><strong>{readOnly ? 'Read only · ' : ''}{statusWords[report.status]}</strong>{last ? ` · Last updated ${formatTime(last.timestamp)}` : ''}</p>
       {!readOnly && onUpdate && <ActionButton primary className="submitted-update" onClick={onUpdate}>Update report</ActionButton>}
       {!readOnly && waiting && onApprove && (
-        <section className="step-card">
+        <Card>
           <p>Your lead has not approved this report yet.</p>
           <ActionButton onClick={onApprove}>{reviewCopy.approve} (demo only)</ActionButton>
-        </section>
+        </Card>
       )}
       {!readOnly && <p className="ui-help">This demo does not send reports to anyone.</p>}
 
       {flags.length > 0 && (
-        <section className="step-card review-unsafe" aria-labelledby={`flags-${report.id}`}>
+        <Card tone="warning" labelledBy={`flags-${report.id}`}>
           <h2 className="ui-label" id={`flags-${report.id}`}><span aria-hidden="true">⚠</span> {reviewCopy.unsafeHeading}</h2>
           <FlagGroups flags={flags}/>
-        </section>
+        </Card>
       )}
 
       {report.pendingTasks.length > 0 && (
-        <section className="step-card" aria-labelledby={`tasks-${report.id}`}>
+        <Card labelledBy={`tasks-${report.id}`}>
           <h2 className="ui-label" id={`tasks-${report.id}`}>Pending tasks</h2>
           {report.pendingTasks.map((task) => (
             <div key={task.id} className="submitted-task">
@@ -97,23 +97,23 @@ export default function ReportView({ report, readOnly = false, notice, title, on
               <p className="ui-help">{task.complete ? `Complete${task.completedAt ? ` at ${formatTime(task.completedAt)}` : ''}` : 'Not done yet'}{task.groups.length && !task.complete ? ` · ${task.groups.map((group) => group.label).join(', ')}` : ''}</p>
             </div>
           ))}
-        </section>
+        </Card>
       )}
 
-      <section className="step-card" aria-labelledby={`sum-${report.id}`}>
+      <Card labelledBy={`sum-${report.id}`}>
         <h2 className="ui-label" id={`sum-${report.id}`}>Summary</h2>
         <dl className="step-details">{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not entered'}</dd></div>)}</dl>
-      </section>
+      </Card>
 
-      <section className="step-card" aria-labelledby={`haz-${report.id}`}>
+      <Card labelledBy={`haz-${report.id}`}>
         <h2 className="ui-label" id={`haz-${report.id}`}>Hazards ({open} open{report.hazards.length - open ? `, ${report.hazards.length - open} resolved` : ''})</h2>
         {report.hazards.length ? <HazardGroups hazards={report.hazards}/> : <p className="ui-help">No hazards recorded.</p>}
-      </section>
+      </Card>
 
-      <section className="step-card" aria-labelledby={`time-${report.id}`}>
+      <Card labelledBy={`time-${report.id}`}>
         <h2 className="ui-label" id={`time-${report.id}`}>Version timeline</h2>
         <Timeline report={report}/>
-      </section>
+      </Card>
     </main>
   )
 }

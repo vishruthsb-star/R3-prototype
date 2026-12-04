@@ -2,7 +2,7 @@ import { projects } from '../form/mockData'
 import { computeFlags, telHref } from '../form/logic'
 import { NONE_SELECTED, projectDetailFields, type FormStep, type Question } from '../form/schema'
 import type { Answer, Flag, Report } from '../form/types'
-import { ChipPicker, FlagBanner, OptionList, QuestionCard, SegmentedAnswer, TextField, ToggleTile } from '../ui/components'
+import { ChipPicker, FlagBanner, OptionList, QuestionCard, SegmentedAnswer, TextField, ToggleTile, Card } from '../ui/components'
 import { CrewPanel, type CrewActions } from './CrewPanel'
 import { applyStarters, selectedStarters } from './starters'
 
@@ -21,7 +21,7 @@ function ProjectDetails({ projectName }: { projectName: string }) {
   const project = projects.find((item) => item.name === projectName)
   if (!project) return null
   return (
-    <section className="step-card" aria-label="Project details">
+    <Card label="Project details">
       <h2 className="ui-label">Project details</h2>
       <dl className="step-details">
         {projectDetailFields.map((field) => {
@@ -38,7 +38,7 @@ function ProjectDetails({ projectName }: { projectName: string }) {
           )
         })}
       </dl>
-    </section>
+    </Card>
   )
 }
 
@@ -99,7 +99,7 @@ export function StepForm({ step, report, siteOptions, onAnswer, crew }: StepForm
         const body = <Field question={question} report={report} siteOptions={siteOptions} onAnswer={onAnswer}/>
         return (
           <div key={question.id}>
-            {question.answerType === 'text' ? <section className="ui-question">{body}</section> : <QuestionCard label={question.label}>{body}</QuestionCard>}
+            {question.answerType === 'text' ? <Card>{body}</Card> : <QuestionCard label={question.label}>{body}</QuestionCard>}
             <FlagsFor flags={flags} questionId={question.id}/>
             {question.followedBy === 'projectDetails' && typeof report.answers[question.id] === 'string' && <ProjectDetails projectName={report.answers[question.id] as string}/>}
           </div>

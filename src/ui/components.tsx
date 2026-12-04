@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '@progress/kendo-react-buttons'
 import { TextArea as KendoTextArea, TextBox } from '@progress/kendo-react-inputs'
+import { Card as KendoCard, CardBody } from '@progress/kendo-react-layout'
 import { ProgressBar, type ProgressBarHandle } from '@progress/kendo-react-progressbars'
 import './kendo.scss'
 import './components.css'
@@ -23,6 +24,49 @@ export function ActionButton({ primary = false, className = '', ...props }: Comp
  */
 export function NavButton({ current, children, onClick }: { current: boolean; children: ReactNode; onClick: () => void }) {
   return <Button className="ui-nav-item" aria-current={current ? 'page' : undefined} onClick={onClick}>{children}</Button>
+}
+
+/**
+ * Kendo: the one card. Static and tappable cards share Kendo's Card look exactly as the installed Default theme defines it
+ * (docs/CARD-STYLING.md): background --kendo-color-surface-alt, 1px border in --kendo-color-border, radius
+ * --kendo-border-radius-lg, body padding --kendo-spacing-4, and no shadow (the theme sets none). Replaces every hand-built
+ * bordered box (.step-card, .final-card, .ui-question, .ui-section, panels and banners).
+ *
+ * - Static: a Kendo Card (div.k-card) around a CardBody. Pass `label` or `labelledBy` to make it a named region, or `role`
+ *   (alert, status, alertdialog, article, group) when it must be announced that way.
+ * - Tappable: the same Kendo Card whose only child is one Kendo Button that fills it, so the WHOLE card is a real <button> with an
+ *   accessible name (its text), at least 56px high, with a visible chevron or indicator and a focus ring drawn inside the card
+ *   (the card clips its overflow, as Kendo's does). Not a div with a click handler. `expanded` adds aria-expanded for a disclosure.
+ * - `tone` tints the card (warning, danger, success, info) from Kendo's colour tokens. A tone is never the only signal: callers keep
+ *   an icon and words inside (DD-19, DD-22). The Default theme defines no coloured Card types, so these are ours.
+ */
+type CardTone = 'neutral' | 'info' | 'warning' | 'danger' | 'success'
+interface CardCommon { tone?: CardTone; className?: string; children: ReactNode }
+type StaticCardProps = CardCommon & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className' | 'onClick'> & { tappable?: false; label?: string; labelledBy?: string }
+type TappableCardProps = CardCommon & { tappable: true; onClick: () => void; disabled?: boolean; expanded?: boolean; indicator?: ReactNode; pressed?: boolean; focused?: boolean }
+export function Card(props: StaticCardProps | TappableCardProps) {
+  const tone = props.tone ?? 'neutral'
+  const cls = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' ')
+  if (props.tappable) {
+    const { onClick, disabled, expanded, indicator = '›', pressed, focused, className, children } = props
+    return (
+      <KendoCard className={cls('ui-card ui-card--tappable', `ui-card--${tone}`, className)}>
+        <Button className={cls('ui-card-action', pressed && 'k-active', focused && 'is-focused')} fillMode="flat" disabled={disabled} aria-expanded={expanded} onClick={onClick}>
+          <span className="ui-card-main">{children}</span>
+          <span className="ui-card-chevron" aria-hidden="true">{indicator}</span>
+        </Button>
+      </KendoCard>
+    )
+  }
+  const { label, labelledBy, className, children, role, ...rest } = props
+  const attributes: Record<string, unknown> = { ...rest }
+  delete attributes.tone
+  delete attributes.tappable
+  return (
+    <KendoCard className={cls('ui-card', `ui-card--${tone}`, className)} role={role ?? (label || labelledBy ? 'region' : undefined)} aria-label={label} aria-labelledby={labelledBy} {...attributes}>
+      <CardBody>{children}</CardBody>
+    </KendoCard>
+  )
 }
 
 /**
@@ -192,41 +236,37 @@ export function NumberField({ label, value, onChange, unit }: { label: string; v
 }
 
 /**
- * Kept custom, styled with Kendo tokens (--ui-danger resolves to --kendo-color-error). The pinned Kendo packages have no
- * alert or banner component; Kendo's Notification is a separate package and is a fixed-position, auto-closing popup. A stop-work
- * panel must stay in the page, always visible, and be role="alert" with an icon and the words "Stop work" (DD-19, DD-22).
+ * Kendo: a danger-tone Card. The pinned Kendo packages have no alert or banner component (Kendo's Notification is a popup), so the
+ * panel is a Card kept in the page, role="alert", with the icon, the words "Stop work" and the strong danger border on its start edge.
+ * It never relies on colour or shadow alone (DD-19, DD-22).
  * See docs/KENDO-MIGRATION-PLAN.md section 3.
  */
 export function StopWorkPanel({ text }: { text: string }) {
-  return <div className="ui-panel ui-stop" role="alert"><strong><span aria-hidden="true">⛔</span> Stop work</strong><br />{text}</div>
+  return <Card tone="danger" role="alert" className="ui-stop"><strong><span aria-hidden="true">⛔</span> Stop work</strong><br />{text}</Card>
 }
 
 /**
- * Kept custom, styled with Kendo tokens (--ui-warning resolves to --kendo-color-warning). Same reasons as StopWorkPanel: no Kendo
- * banner component in the pinned packages, and it must stay inline in the page as a role="status" live region with an icon and
- * words, not a popup (DD-19).
+ * Kendo: a warning-tone Card, role="status", inline in the page (not a popup), with the icon and words (DD-19).
  */
 export function FlagBanner({ heading, text }: { heading: string; text: string }) {
-  return <div className="ui-flag" role="status"><strong><span aria-hidden="true">⚠</span> {heading}</strong><br />{text}</div>
+  return <Card tone="warning" role="status" className="ui-flag"><strong><span aria-hidden="true">⚠</span> {heading}</strong><br />{text}</Card>
 }
 
 /**
- * Kept custom, styled with Kendo tokens (border and radius). Kendo's Card is a plain styled div. This is a <section> with a label
- * and an optional info disclosure (aria-expanded / aria-controls) whose accessibility is tested, so Card would add no behaviour.
- * Its info button is a Kendo Button.
+ * Kendo: a Card around a label, an optional info disclosure (aria-expanded / aria-controls, a Kendo Button) and the answer control.
  */
 export function QuestionCard({ label, info, children }: { label: string; info?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const infoId = useId()
   return (
-    <section className="ui-question">
+    <Card>
       <div className="ui-question-head">
         <strong className="ui-label">{label}</strong>
         {info && <Button className="ui-info" rounded="full" aria-expanded={open} aria-controls={infoId} aria-label={`More about: ${label}`} onClick={() => setOpen(!open)}>i</Button>}
       </div>
       {open && <p id={infoId} className="ui-help">{info}</p>}
       {children}
-    </section>
+    </Card>
   )
 }
 
@@ -285,12 +325,12 @@ export function StatusPill({ status }: { status: keyof typeof pillKinds }) {
 }
 
 /**
- * Kept custom, styled with Kendo tokens. Kendo's Notification (kendo-react-notification, not a dependency) is a stacked,
- * fixed-position popup that closes itself. This is an inline, sticky confirmation inside a live region that the screen owns
- * (DD-18): it must be in the reading order, announced politely and stay until the screen clears it.
+ * Kendo: a success-tone Card with a check and words, inline and sticky inside a live region the screen owns (DD-18). Kendo's
+ * Notification (kendo-react-notification, not a dependency) is a fixed-position popup that closes itself; this must stay in the
+ * reading order, be announced politely and stay until the screen clears it.
  */
 export function Toast({ show, text = 'Added to your report' }: { show: boolean; text?: string }) {
-  return show ? <div className="ui-toast" aria-live="polite"><span aria-hidden="true">✓</span> {text}</div> : null
+  return show ? <Card tone="success" className="ui-toast" aria-live="polite"><strong><span aria-hidden="true">✓</span> {text}</strong></Card> : null
 }
 
 /**
@@ -316,9 +356,8 @@ export function PhotoPicker({ value, onChange }: { value?: string; onChange: (va
 }
 
 /**
- * Kendo: a Kendo Button (outline look from components.css) holding a title, a StatusPill and a detail line. Kendo's Card is not
- * interactive by itself. Kendo wraps a Button's children in <span class="k-button-text">, so the grid layout is applied to that span.
+ * Kendo: a tappable Card (the whole card is one Kendo Button with a chevron) holding a title, a StatusPill and a detail line.
  */
 export function SectionCard({ title, status, detail, onClick }: { title: string; status: Parameters<typeof StatusPill>[0]['status']; detail?: string; onClick: () => void }) {
-  return <Button className="ui-section" onClick={onClick}><strong>{title}</strong><StatusPill status={status}/>{detail && <span className="ui-section-detail">{detail}</span>}</Button>
+  return <Card tappable onClick={onClick}><strong>{title}</strong><StatusPill status={status}/>{detail && <span className="ui-section-detail">{detail}</span>}</Card>
 }

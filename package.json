@@ -18,6 +18,7 @@
     "@progress/kendo-react-buttons": "16.3.0",
     "@progress/kendo-react-common": "16.3.0",
     "@progress/kendo-react-inputs": "16.3.0",
+    "@progress/kendo-react-layout": "16.3.0",
     "@progress/kendo-react-progressbars": "16.3.0",
     "@progress/kendo-theme-default": "14.9.0",
     "react": "^19.3.1",

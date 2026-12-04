@@ -3,7 +3,7 @@ import { categoryForHazardTitle, continueReason, hazardCategoryOptions, hazardFl
 import { hazardWhoOptions, reportStepTitles, urgencyOptions } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { HazardRecord } from '../form/types'
-import { ActionButton, BottomActionBar, ChipPicker, ChoiceList, FlagBanner, OptionList, PhotoPicker, QuestionCard, SegmentedAnswer, StepHeader, TextArea, ToggleTile } from '../ui/components'
+import { ActionButton, BottomActionBar, ChipPicker, ChoiceList, FlagBanner, OptionList, PhotoPicker, QuestionCard, SegmentedAnswer, StepHeader, TextArea, ToggleTile, Card } from '../ui/components'
 
 // @screen Hazard record (new or edit) | Hazard record, Step 5 | DD-04, DD-05, DD-12, DD-13, DD-18, DD-19
 /**
@@ -22,11 +22,11 @@ export function HazardRecordScreen({ draft, isNew, onDraft, onCancel, onSaved, c
     <>
       <div className="steps-scroll">
         {commit ? <header><h1 data-screen-heading tabIndex={-1}>{title}</h1></header> : <StepHeader title={title} step={5} next={reportStepTitles[5]}/>}
-        <div className="hazard-record" role="group" aria-label="Hazard record">
+        <Card tone="info" role="group" label="Hazard record">
           <QuestionCard label="Category">
             <OptionList label="Category" options={hazardCategoryOptions} value={draft.category || undefined} onChange={(category) => change({ category })}/>
           </QuestionCard>
-          <section className="ui-question"><TextArea label="What and where" value={draft.whatWhere} onChange={(whatWhere) => change({ whatWhere })} helper="For example: Open floor tile near rack row 14"/></section>
+          <Card><TextArea label="What and where" value={draft.whatWhere} onChange={(whatWhere) => change({ whatWhere })} helper="For example: Open floor tile near rack row 14"/></Card>
           <QuestionCard label="How it is being handled">
             <ChipPicker chipsLabel="How it is being handled" options={area?.mitigationChips ?? []} values={draft.mitigationChips} onChange={(mitigationChips) => change({ mitigationChips })} text={draft.mitigationText} onTextChange={(mitigationText) => change({ mitigationText })}/>
           </QuestionCard>
@@ -41,9 +41,9 @@ export function HazardRecordScreen({ draft, isNew, onDraft, onCancel, onSaved, c
             <ChoiceList label="Urgency" className="ui-option hazard-urgency" choices={urgencyOptions.map((option) => ({ value: option.value, label: option.value, description: option.description }))} value={draft.urgency === 'unanswered' ? undefined : draft.urgency} onChange={(urgency) => change({ urgency: urgency as HazardRecord['urgency'] })}/>
             {draft.urgency === 'Immediate danger' && <FlagBanner heading="Flagged for review" text="Immediate danger"/>}
           </QuestionCard>
-          <section className="ui-question"><PhotoPicker value={draft.photoDataURL} onChange={(photoDataURL) => change({ photoDataURL })}/></section>
+          <Card><PhotoPicker value={draft.photoDataURL} onChange={(photoDataURL) => change({ photoDataURL })}/></Card>
           {flags.length > 0 && <p className="ui-help">This hazard will be listed when you review your report.</p>}
-        </div>
+        </Card>
       </div>
       <BottomActionBar back="Cancel" label={saveLabel} onBack={onCancel} disabled={unmet.length > 0} reason={continueReason(unmet)}
         onNext={() => { if (commit) return commit(draft); setToday((report) => saveHazard(report, draft)); onSaved(isNew ? 'Hazard added to your report' : 'Hazard updated') }}/>
@@ -56,7 +56,7 @@ export function HazardCard({ hazard, onEdit, onRemove }: { hazard: HazardRecord;
   const [confirming, setConfirming] = useState(false)
   const flags = hazardFlagTexts(hazard)
   return (
-    <article className="walk-hazard" aria-label={`Hazard: ${hazard.whatWhere}`}>
+    <Card role="article" tone="warning" className="walk-hazard" label={`Hazard: ${hazard.whatWhere}`}>
       <h3>{hazard.category}</h3>
       <p>{hazard.whatWhere}</p>
       <p className="ui-help">{hazard.urgency === 'unanswered' ? '' : hazard.urgency}{flags.length ? ` · Flagged: ${flags.join(', ')}` : ''}</p>
@@ -74,6 +74,6 @@ export function HazardCard({ hazard, onEdit, onRemove }: { hazard: HazardRecord;
           <ActionButton className="crew-remove" onClick={() => setConfirming(true)}>Remove</ActionButton>
         </div>
       )}
-    </article>
+    </Card>
   )
 }

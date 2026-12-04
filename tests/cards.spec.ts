@@ -1,0 +1,121 @@
+import { expect, test, type Page } from '@playwright/test'
+import { TOOLS } from './colour'
+import { axe, button, scenario, seed, targets } from './helpers'
+
+/**
+ * One Card (Kendo's Card look, docs/CARD-STYLING.md) in two variants. Static: Kendo's values, no shadow. Tappable: the same card whose
+ * whole surface is one real <button> with an accessible name, 56px or more, a chevron, a 3:1 border and an inside focus ring.
+ */
+const GALLERY = './?gallery=1&showcase=0'
+
+async function card(page: Page, name: string) {
+  const section = page.locator('section[aria-label="Card"]')
+  await section.waitFor()
+  return section.locator('.gallery-state').filter({ hasText: name }).locator('.k-card').first()
+}
+
+test.describe('the card look', () => {
+  test('a static card is Kendo’s card: 1px border, radius, 16px padding, no shadow, no 2px border', async ({ page }) => {
+    await page.goto(GALLERY)
+    const el = await card(page, 'Static: Kendo Card look')
+    const look = await el.evaluate((node) => {
+      const s = getComputedStyle(node); const body = getComputedStyle(node.querySelector('.k-card-body')!)
+      const probe = document.createElement('div'); probe.style.borderRadius = 'var(--kendo-border-radius-lg)'; document.body.append(probe); const radius = getComputedStyle(probe).borderTopLeftRadius; probe.remove()
+      return { shadow: s.boxShadow, border: s.borderTopWidth, style: s.borderTopStyle, radius: s.borderTopLeftRadius, expectedRadius: radius, pad: [body.paddingTop, body.paddingRight, body.paddingBottom, body.paddingLeft], overflow: s.overflow }
+    })
+    expect(look.shadow, 'the Default theme sets no card shadow').toBe('none')
+    expect(look.border).toBe('1px'); expect(look.style).toBe('solid')
+    expect(look.radius).toBe(look.expectedRadius)
+    expect(look.pad).toEqual(['16px', '16px', '16px', '16px'])
+  })
+
+  test('a tappable card has the same border, radius and shadow as a static one', async ({ page }) => {
+    await page.goto(GALLERY)
+    const get = async (name: string) => (await card(page, name)).evaluate((node) => { const s = getComputedStyle(node); return { shadow: s.boxShadow, border: s.borderTopWidth, radius: s.borderTopLeftRadius, bg: s.backgroundColor, color: s.borderTopColor } })
+    const stat = await get('Static: Kendo Card look'), tap = await get('Tappable: one real button')
+    expect(tap).toEqual(stat)
+  })
+
+  test('the old 2px card border is gone from every main screen', async ({ page }) => {
+    for (const open of [() => scenario(page, 'in-progress'), () => seed(page, { walk: 'all', hazard: true, resume: { screen: 'step', step: 5 } }), () => seed(page, { walk: 'all', hazard: true, submit: true }).then(() => button(page, "View today's report").click())]) {
+      await open()
+      const heavy = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.k-card')].filter((el) => ['Top', 'Right', 'Bottom'].some((side) => parseFloat(getComputedStyle(el)[`border${side}Width` as 'borderTopWidth']) > 1.5)).map((el) => el.className))
+      expect(heavy, 'cards with a border thicker than 1px (the start edge of a tone card is the only allowed accent)').toEqual([])
+    }
+  })
+})
+
+test.describe('tappable cards', () => {
+  test('the whole card is one real button with an accessible name, a chevron and at least 56px', async ({ page }) => {
+    await page.goto(GALLERY)
+    const cards = page.locator('section[aria-label="Card"] .ui-card--tappable')
+    expect(await cards.count()).toBeGreaterThanOrEqual(5)
+    const facts = await cards.evaluateAll((els) => els.map((el) => {
+      const kids = [...el.children]; const btn = el.querySelector('button')
+      const rect = btn!.getBoundingClientRect(), box = el.getBoundingClientRect()
+      return { onlyChildIsButton: kids.length === 1 && kids[0] === btn, tag: btn!.tagName, name: (btn!.textContent ?? '').replace(/[›▾▴]/g, '').trim(), chevron: (btn!.querySelector('.ui-card-chevron')?.textContent ?? '').trim(), chevronHidden: btn!.querySelector('.ui-card-chevron')?.getAttribute('aria-hidden'), height: rect.height, coversCard: Math.abs(rect.width - box.width) < 3 && Math.abs(rect.height - box.height) < 3, onClickOnDiv: el.hasAttribute('onclick') }
+    }))
+    for (const f of facts) {
+      expect(f.onlyChildIsButton, 'the card contains one button').toBe(true)
+      expect(f.tag).toBe('BUTTON'); expect(f.name.length, 'accessible name').toBeGreaterThan(3)
+      expect(['›', '▾', '▴']).toContain(f.chevron); expect(f.chevronHidden).toBe('true')
+      expect(f.height).toBeGreaterThanOrEqual(55.5); expect(f.coversCard, 'the button fills the card').toBe(true); expect(f.onClickOnDiv).toBe(false)
+    }
+  })
+
+  test('the border is at least 3:1 against the page, and the pressed and focused states are visible', async ({ page }) => {
+    await page.addInitScript({ content: TOOLS })
+    await page.goto(GALLERY)
+    const tap = await card(page, 'Tappable: one real button')
+    const ratio = await tap.evaluate((node) => { const t = (window as never as { __tools: { rgba: (c: string) => number[]; ratio: (a: number[], b: number[]) => number; behind: (el: Element) => number[] } }).__tools; return t.ratio(t.rgba(getComputedStyle(node).borderTopColor), t.behind(node)) })
+    expect(ratio, 'card border against the background').toBeGreaterThanOrEqual(3)
+    const base = await (await card(page, 'Tappable: one real button')).locator('button').evaluate((b) => getComputedStyle(b).backgroundColor)
+    const pressed = await (await card(page, 'Tappable: pressed')).locator('button').evaluate((b) => getComputedStyle(b).backgroundColor)
+    expect(pressed, 'a pressed card changes its fill').not.toBe(base)
+    const ring = await (await card(page, 'Tappable: focused')).locator('button').evaluate((b) => { const s = getComputedStyle(b); return { style: s.outlineStyle, width: parseFloat(s.outlineWidth), offset: parseFloat(s.outlineOffset) } })
+    expect(ring.style).toBe('solid'); expect(ring.width).toBeGreaterThanOrEqual(3); expect(ring.offset, 'drawn inside the clipping card').toBeLessThan(0)
+    await expect((await card(page, 'Tappable: disabled')).locator('button')).toBeDisabled()
+  })
+
+  test('keyboard: Tab reaches a card, Enter and Space activate it, and its ring shows', async ({ page }) => {
+    await page.goto(GALLERY)
+    const live = (await card(page, 'Tappable: expandable (live)')).locator('button')
+    await live.scrollIntoViewIfNeeded()
+    await page.keyboard.press('Tab')
+    await live.focus()
+    await expect(live).toHaveAttribute('aria-expanded', 'false')
+    expect(await live.evaluate((b) => getComputedStyle(b).outlineStyle)).toBe('solid')
+    await page.keyboard.press('Enter'); await expect(live).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Space'); await expect(live).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('on the app screens the tappable cards are buttons that open their screen', async ({ page }) => {
+    await seed(page, { walk: 'none', resume: { screen: 'step', step: 4 } })
+    await expect(page.getByRole('button', { name: /^Access and walkways/ })).toBeVisible()
+    expect(await page.locator('.ui-card--tappable > button').count()).toBeGreaterThanOrEqual(8)
+    await page.getByRole('button', { name: /^Access and walkways/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Access and walkways' })).toBeVisible()
+  })
+})
+
+test.describe('axe and targets on screens with tappable cards', () => {
+  const screensWithCards: [string, (page: Page) => Promise<void>][] = [
+    ['gallery (every card state)', async (page) => { await page.goto(GALLERY) }],
+    ['Walk the area overview (section cards)', async (page) => { await seed(page, { walk: 'none', resume: { screen: 'step', step: 4 } }) }],
+    ['Add person (directory cards)', async (page) => { await seed(page, { steps: false, resume: { screen: 'add-person', step: 1 } }) }],
+    ['Reports (report rows)', async (page) => { await seed(page, { walk: 'all', submit: true }); await page.getByRole('button', { name: 'Reports' }).click() }],
+    ['Today’s report with the version timeline open', async (page) => { await seed(page, { walk: 'all', hazard: true, submit: true }); await button(page, "View today's report").click(); await page.locator('.timeline .ui-card-action').first().click() }],
+  ]
+  for (const width of [320, 393, 1280]) {
+    for (const [name, open] of screensWithCards) {
+      test(`${name} at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: width >= 900 ? 900 : 852 })
+        await open(page)
+        await page.locator('h1').first().waitFor()
+        // The gallery's decorative demos hold one StepHeader h1 per example, so heading-order is skipped there, as in gallery.spec.ts.
+        await axe(page, `${name} at ${width}px`, name.startsWith('gallery') ? ['heading-order'] : [])
+        await targets(page, `${name} at ${width}px`)
+      })
+    }
+  }
+})

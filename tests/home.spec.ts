@@ -7,7 +7,7 @@ const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/
 async function layout(page: Page) {
   return page.evaluate(() => {
     const box = (selector: string) => { const el = document.querySelector(selector); if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height } }
-    const cards = [...document.querySelectorAll<HTMLElement>('.home-scroll .final-card')].map((el) => el.querySelector('h2')?.textContent ?? '')
+    const cards = [...document.querySelectorAll<HTMLElement>('.home-scroll .ui-card')].map((el) => el.querySelector('h2')?.textContent ?? '')
     const scroll = document.querySelector<HTMLElement>('.home-scroll')!
     const children = [...scroll.children].filter((el) => getComputedStyle(el).display !== 'none')
     const last = children[children.length - 1].getBoundingClientRect()
@@ -16,7 +16,7 @@ async function layout(page: Page) {
     const text = label.getBoundingClientRect()
     return {
       header: box('.home-header'), h1: box('.home-header h1'), note: box('.home-scroll > .ui-help'), cards,
-      firstCard: box('.home-scroll .final-card'), bar: box('.home > .ui-bottom'), button: box('.home > .ui-bottom .k-button'), nav: box('.final-nav'),
+      firstCard: box('.home-scroll .ui-card'), bar: box('.home > .ui-bottom'), button: box('.home > .ui-bottom .k-button'), nav: box('.final-nav'),
       scrollBox: box('.home-scroll'), lastBottom: last.bottom, scrollable: scroll.scrollHeight > scroll.clientHeight,
       labelCentre: { x: (text.left + text.right) / 2, y: (text.top + text.bottom) / 2 }, viewport: { w: document.documentElement.clientWidth, h: window.innerHeight },
       bodyText: document.body.innerText,

@@ -12,10 +12,10 @@
 .home-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--ui-pad) var(--ui-pad) var(--kendo-spacing-6); }
 .home-header h1 { margin: 0 0 var(--kendo-spacing-2); font-size: var(--ui-size-title); line-height: var(--kendo-line-height-sm); }
 .home-header p { margin: 0 0 var(--kendo-spacing-1); }
-.final-card { margin-block: var(--kendo-spacing-3); padding: var(--ui-pad); border: var(--ui-rule) solid var(--ui-border); border-radius: var(--ui-radius-lg); }
-.final-card h2 { margin: 0 0 var(--kendo-spacing-2); font-size: var(--ui-size-lead); }
-.final-card p { margin: var(--kendo-spacing-2) 0; }
-.final-card .ui-button { width: 100%; margin-top: var(--kendo-spacing-2); justify-content: center; text-align: center; }
+/* Cards on Home are the shared Card (ui/components.tsx); only their content is styled here. */
+.home-scroll .ui-card h2 { margin: 0 0 var(--kendo-spacing-2); font-size: var(--ui-size-lead); }
+.home-scroll .ui-card p { margin: var(--kendo-spacing-2) 0; }
+.home-scroll .ui-card a.ui-button { width: 100%; margin-top: var(--kendo-spacing-2); justify-content: center; text-align: center; }
 .final-stack { display: grid; gap: var(--kendo-spacing-3); margin-top: var(--kendo-spacing-3); }
 .final-signup { min-height: 100svh; display: flex; flex-direction: column; background: var(--ui-bg); }
 .final-signup > :not(.ui-bottom):not(h1) { margin: 0 var(--ui-pad) var(--kendo-spacing-3); }

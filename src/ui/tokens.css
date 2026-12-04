@@ -35,7 +35,6 @@
   --ui-danger-bg: var(--kendo-color-error-subtle);
   --ui-neutral-bg: var(--kendo-color-base-subtle);
   --ui-info-bg: var(--kendo-color-primary-subtle);
-  --ui-surface: var(--kendo-color-surface);
   --ui-divider: color-mix(in srgb, var(--kendo-color-border) 30%, var(--kendo-color-app-surface));
   /* Spacing tokens: 16px, 56px (the DD-05 touch target, exactly 14 x 0.25rem) and 64px (bottom navigation) */
   --ui-pad: var(--kendo-spacing-4);
@@ -46,7 +45,6 @@
   --ui-ring: 3px;
   --ui-ring-gap: 2px;
   --ui-radius: var(--kendo-border-radius-md);
-  --ui-radius-lg: var(--kendo-border-radius-lg);
   /* Type scale derived from Kendo's body size (1.0625rem, raised for iOS), not from px. */
   --ui-size-title: calc(var(--kendo-font-size) * 1.5);
   --ui-size-lead: calc(var(--kendo-font-size) * 1.0625);

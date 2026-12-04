@@ -142,7 +142,7 @@ test('task (c): at 10:30 a new hazard appears, from the submitted scenario to Up
   await expect(page.getByText('Update saved')).toBeVisible()
   await expect(heading(page)).toHaveText(/^Report submitted at 7:42 AM$/)
   await expect(page.getByRole('heading', { name: 'Access and walkways' })).toBeVisible()
-  await expect(page.locator('article').filter({ hasText: hazardText })).toBeVisible()
+  await expect(page.getByRole('article').filter({ hasText: hazardText })).toBeVisible()
   const newest = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Version \d ·/ }) }).first()
   await expect(newest).toContainText(`Version 2`)
   await expect(newest).toContainText(`New hazard: ${hazardText}`)
