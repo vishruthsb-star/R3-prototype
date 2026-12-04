@@ -15,7 +15,7 @@ test.describe('no state is colour alone', () => {
   test('a selected answer carries a check mark; a pressed tile carries a check, an unpressed one a circle', async ({ page }) => {
     await withTools(page)
     await scenario(page, 'fresh')
-    await button(page, "Start today's report").click()
+    await button(page, "Start report").click()
     await radio(page, 'Data Center Site A').click()
     const selected = await page.locator('[role=radio][aria-checked=true]').allInnerTexts()
     expect(selected, 'exactly one option is selected, and it shows ✓').toHaveLength(1)
@@ -43,10 +43,11 @@ test.describe('no state is colour alone', () => {
 
   test('a blocked button says why in words, a field error is words plus aria-invalid, an unavailable choice says why', async ({ page }) => {
     await scenario(page, 'fresh')
-    await button(page, "Start today's report").click()
+    await button(page, "Start report").click()
     const next = page.locator('.ui-bottom').getByRole('button', { name: 'Continue' })
     await expect(next).toHaveAttribute('aria-disabled', 'true')
-    await expect(page.locator('.ui-reason')).toContainText('Still needed')
+    await next.click({ force: true })
+    await expect(page.getByText('Answer this question to continue').first()).toBeVisible()
     await page.goto('./?gallery=1&showcase=0')
     const field = page.getByRole('textbox', { name: 'Field with an error' })
     await expect(field).toHaveAttribute('aria-invalid', 'true')

@@ -15,6 +15,10 @@ Live prototype: **https://vishruthsb-star.github.io/R3-prototype/**
 | Nothing is sent | Reports stay in the browser. Say so if a participant asks who will see the report. |
 | Gloves | If the participant has work gloves, ask them to wear them for tasks (a), (c), (d) and (f). Record anything they take them off for. |
 
+### Opening the prototype and Home
+
+A visitor with empty browser storage lands on Home in the `fresh` state (the demo profile is already applied and no report exists); sign-up is never shown on a normal load. Home shows the greeting, the "This demo doesn't send reports." note, the Site emergency contact card and a fixed button above the navigation. The button reads **Start report** until something is saved in today's report (an answer, a plan entry, a crew change or a hazard; opening step 1 and leaving does not count), **Continue report** after that, and **View today's report** once it is submitted. The Today card (last updated, hazards, flags, pending tasks) appears only from the moment the report is started.
+
 ### Scenario links
 
 | Scenario | Link | State it loads |
@@ -23,7 +27,7 @@ Live prototype: **https://vishruthsb-star.github.io/R3-prototype/**
 | `observer` | https://vishruthsb-star.github.io/R3-prototype/?scenario=observer | As `fresh`, but the profile role is Observer. |
 | `in-progress` | https://vishruthsb-star.github.io/R3-prototype/?scenario=in-progress | Site, project, vehicle access and orientation answered, last crew loaded. Not used in the six tasks; use it to test resuming. |
 | `submitted` | https://vishruthsb-star.github.io/R3-prototype/?scenario=submitted | Today's report submitted at 7:42 AM, two hazards, one open arc flash pre-entry task. Five previous working days in Reports. |
-| `first-run` | https://vishruthsb-star.github.io/R3-prototype/?scenario=first-run | Sign-up flow. Not used in the six tasks. |
+| `first-run` | https://vishruthsb-star.github.io/R3-prototype/?scenario=first-run | Sign-up flow. The only way to reach it; a normal load never shows it. Not used in the six tasks. |
 
 ### How to score each task
 
@@ -62,7 +66,7 @@ After each task ask: "How easy or hard was that?" (1 very hard to 7 very easy) a
 | Walk the area | Nothing wrong with access or lighting (no bad weather, not working outdoors, cords checked), except: the barriers around your work area are **not** up yet. No energy, arc flash, chemical, height, confined-space or trench work today. |
 | Certification | Agree |
 
-**Optimal path:** Start today's report → Site and project → Crew ("Yes, same crew") → Plan of the day → PPE (mark Hearing protection as missing) → Walk the area (answer Access and walkways and Lighting, air and noise; mark the six other areas "Not part of today's work") → Continue to Review → tick the unsafe-conditions agreement and the certification → Submit report.
+**Optimal path:** Start report → Site and project → Crew ("Yes, same crew") → Plan of the day → PPE (mark Hearing protection as missing) → Walk the area (answer Access and walkways and Lighting, air and noise; mark the six other areas "Not part of today's work") → Continue to Review → tick the unsafe-conditions agreement and the certification → Submit report.
 
 **Success criteria**
 1. The participant reaches the screen headed "Report submitted at …" without moderator help.
@@ -179,7 +183,7 @@ This task contains a deliberate trap: the menu also has "Crew changed". The crew
 4. They do not start a new report by mistake (Reports must never start one).
 
 **Watch for**
-- Whether they look for Tuesday under Home's "Recent reports" first.
+- Whether they look for Tuesday on Home first (Home has no list of reports; they belong to the Reports tab).
 - Whether they notice the timeline entries open (the arrow) or read only the one-line summary.
 - Whether they expect to be able to edit a past report.
 

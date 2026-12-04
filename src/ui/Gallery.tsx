@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ActionButton, BottomActionBar, Card, NavButton, PrimaryActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
+import { ActionButton, BottomActionBar, Card, MissingNote, ReportTopBar, RequiredLegend, RequiredMark, KendoReferenceCard, NavButton, PrimaryActionBar, ChipPicker, ChoiceList, FlagBanner, NumberField, OptionList, PhotoPicker, QuestionCard, SectionCard, SegmentedAnswer, StatusPill, StepHeader, StopWorkPanel, TextArea, TextField, Toast, ToggleTile } from './components'
 
 /**
  * Development-only gallery (open /?gallery=1). Every component in components.tsx appears here in every state it can be in,
@@ -52,7 +52,7 @@ function LiveBar() {
   const [blocked, setBlocked] = useState(true)
   return (
     <>
-      <BottomActionBar back="Back" label="Continue" onBack={() => setBlocked(true)} onNext={noop} disabled={blocked} reason="Still needed: Site, Project and 2 more."/>
+      <BottomActionBar label="Continue" onBack={() => setBlocked(true)} onNext={noop} disabled={blocked}/>
       <ActionButton onClick={() => setBlocked((value) => !value)}>Toggle blocked</ActionButton>
     </>
   )
@@ -144,14 +144,22 @@ export default function Gallery() {
       </Section>
 
       <Section title="BottomActionBar">
-        <State label="Ready to continue"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop}/></State>
-        <State label="Blocked, with the reason (press the primary button to hear it)"><BottomActionBar back="Back" label="Continue" onBack={noop} onNext={noop} disabled reason="Still needed: Site, Project and 2 more."/></State>
-        <State label="One primary action (Home): Start, Continue or View"><PrimaryActionBar label="Continue report: Step 2 of 6, Crew on site today" onClick={noop}/></State>
+        <State label="Ready to continue"><BottomActionBar label="Continue" onBack={noop} onNext={noop}/></State>
+        <State label="Blocked (faded, aria-disabled): pressing it jumps to the first unanswered required question"><BottomActionBar label="Continue" onBack={noop} onNext={noop} disabled/></State>
+        <State label="One primary action (Home): Start report, Continue report or View today's report"><PrimaryActionBar label="Continue report" onClick={noop}/></State>
         <State label="Live"><LiveBar/></State>
       </Section>
 
+      <Section title="Report chrome and required markers">
+        <State label="Back link at the top-left of every report screen (56px high, 80px wide or more)"><ReportTopBar/></State>
+        <State label="Legend and a required field (red asterisk, hidden word 'required', aria-required)"><RequiredLegend/><TextField label="Name" required value="" onChange={noop}/></State>
+        <State label="A required label by itself"><strong className="ui-label">Plan of the day<RequiredMark/></strong></State>
+        <State label="Inline message (shown after Continue was pressed; here it needs that context, so it renders nothing)"><MissingNote show/></State>
+      </Section>
+
       <Section title="Card">
-        <State label="Static: Kendo Card look (1px border, 9px radius, 16px padding, no shadow)"><Card label="Static card"><h3 className="ui-label">Today</h3><p>Last updated: 9:41 AM</p><p>1 hazard · 1 flag · 0 pending tasks</p></Card></State>
+        <State label="Kendo reference (a stock Kendo Card, then ours below it)"><KendoReferenceCard><h3 className="ui-label">Kendo reference</h3><p>Same content, same card.</p></KendoReferenceCard><Card><h3 className="ui-label">Our static card</h3><p>Same content, same card.</p></Card></State>
+        <State label="Static: Kendo Card look (shadow, radius and padding from the theme)"><Card label="Static card"><h3 className="ui-label">Today</h3><p>Last updated: 9:41 AM</p><p>1 hazard · 1 flag · 0 pending tasks</p></Card></State>
         <State label="Static tones: icon and words carry the state, the tint is extra">
           <Card tone="warning" role="status"><strong><span aria-hidden="true">⚠</span> Flagged for review</strong><br/>Immediate danger</Card>
           <Card tone="danger" role="alert"><strong><span aria-hidden="true">⛔</span> Stop work</strong><br/>Contact the PM or Safety Director before continuing.</Card>

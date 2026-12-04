@@ -68,7 +68,7 @@ test('the whole morning report, an update and Reports work with the keyboard alo
   await scenario(page, 'fresh')
 
   // Home -> Step 1
-  await press(page, "Start today's report")
+  await press(page, "Start report")
   await expect(heading(page)).toHaveText('Site and project')
   await choose(page, 'Data Center Site A')
   await choose(page, 'Hall B Fit-out')
@@ -118,7 +118,8 @@ test('the whole morning report, an update and Reports work with the keyboard alo
   await press(page, /^I agree that I will contact/)
   await press(page, /^I certify/)
   await press(page, 'Submit report')
-  await expect(heading(page)).toContainText('Report submitted at')
+  await expect(page.getByText(/^Submitted · Last updated [0-9]{1,2}:[0-9]{2} (AM|PM)$/)).toBeVisible()
+  await expect(page.getByText('Report submitted').first()).toBeVisible()
 
   // Update report -> Plan changed
   await press(page, 'Update report')
@@ -147,7 +148,7 @@ test('the whole morning report, an update and Reports work with the keyboard alo
 
 test('arrow keys move within a radio group and Tab leaves it', async ({ page }) => {
   await scenario(page, 'fresh')
-  await press(page, "Start today's report")
+  await press(page, "Start report")
   await tabUntil(page, (f) => f.role === 'radio' && f.group[0] === 'Data Center Site A', 'site group')
   await page.keyboard.press('ArrowDown')
   expect((await focused(page)).name).toBe('Data Center Site B')

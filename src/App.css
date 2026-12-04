@@ -5,7 +5,7 @@
  */
 .final-shell { display: flex; flex-direction: column; height: 100svh; background: var(--ui-bg); }
 .final-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
-.final-content { padding: var(--ui-pad); }
+.final-content { padding: var(--ui-pad) var(--ui-pad) var(--kendo-spacing-6); }
 .final-content h1 { margin: 0 0 var(--kendo-spacing-2); font-size: var(--ui-size-title); line-height: var(--kendo-line-height-sm); }
 /* Home: a scrolling column above a bar that holds the primary action, directly above the bottom navigation (thumb zone). */
 .home { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--ui-bg); }
@@ -13,6 +13,7 @@
 .home-header h1 { margin: 0 0 var(--kendo-spacing-2); font-size: var(--ui-size-title); line-height: var(--kendo-line-height-sm); }
 .home-header p { margin: 0 0 var(--kendo-spacing-1); }
 /* Cards on Home are the shared Card (ui/components.tsx); only their content is styled here. */
+.report-status { margin: 0 0 var(--kendo-spacing-3); font-size: var(--kendo-font-size-md); }
 .home-scroll .ui-card h2 { margin: 0 0 var(--kendo-spacing-2); font-size: var(--ui-size-lead); }
 .home-scroll .ui-card p { margin: var(--kendo-spacing-2) 0; }
 .home-scroll .ui-card a.ui-button { width: 100%; margin-top: var(--kendo-spacing-2); justify-content: center; text-align: center; }
@@ -29,6 +30,9 @@
 .final-nav .k-button.ui-nav-item[aria-current=page] { color: var(--ui-blue); font-weight: var(--kendo-font-weight-bold); box-shadow: inset 0 var(--ui-ring) var(--ui-blue); }
 
 @media (min-width: 900px) {
+  /* Inside a report there is no navigation rail: the content column is centred on its own. */
+  .final-shell--report { grid-template-columns: minmax(0, var(--ui-read)); }
+  .final-shell--report .final-screen { grid-column: 1; }
   body { background: var(--ui-neutral-bg); }
   .final-shell { display: grid; grid-template-columns: calc(var(--kendo-spacing-16) * 3.5) minmax(0, var(--ui-read)); grid-template-rows: minmax(0, 1fr); justify-content: center; height: 100vh; background: transparent; }
   .final-screen { grid-column: 2; background: var(--ui-bg); }

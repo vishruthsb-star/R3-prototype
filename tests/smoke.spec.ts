@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { walkAreas } from '../src/form/schema'
-import { BARE, STORAGE_KEY, button, radio, scenario } from './helpers'
+import { BARE, button, radio, scenario, stored } from './helpers'
 
 /**
  * Smoke tests: usability tasks (a) and (c) from docs/TEST-TASKS.md, clicked through the real UI from the scenario link.
@@ -8,19 +8,20 @@ import { BARE, STORAGE_KEY, button, radio, scenario } from './helpers'
  */
 
 const heading = (page: Page) => page.locator('h1').first()
-const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, STORAGE_KEY)
 const noneSelected = (page: Page) => expect(page.locator('[aria-checked=true], [aria-pressed=true]')).toHaveCount(0)
 
 /** Answers one question of an area by its schema label. */
 async function answer(page: Page, label: string, value: 'Yes' | 'No') {
-  await page.getByRole('radiogroup', { name: label, exact: true }).getByRole('radio', { name: value, exact: true }).click()
+  // A required group is named "<label> (required)".
+  const name = new RegExp('^' + label.replace(/[?.*+()]/g, (c) => '\\' + c) + '( \\(required\\))?$')
+  await page.getByRole('radiogroup', { name }).getByRole('radio', { name: value, exact: true }).click()
 }
 
 test('task (a): first report of the day, from the fresh scenario to Submit', async ({ page }) => {
   test.setTimeout(120_000)
   await scenario(page, 'fresh')
   await expect(heading(page)).toContainText('Good morning')
-  await button(page, "Start today's report").click()
+  await button(page, "Start report").click()
 
   // Step 1: Site and project. Nothing is preselected (DD-04).
   await expect(heading(page)).toHaveText('Site and project')
@@ -28,7 +29,7 @@ test('task (a): first report of the day, from the fresh scenario to Submit', asy
   await expect(button(page, 'Continue')).toHaveAttribute('aria-disabled', 'true')
   await radio(page, 'Data Center Site A').click()
   await radio(page, 'Hall B Fit-out').click()
-  await expect(page.getByRole('region', { name: 'Project details' })).toContainText('Northwind Cloud')
+  await expect(page.getByRole('region', { name: 'Project details' }).getByRole('textbox', { name: 'Client', exact: true })).toHaveValue('Northwind Cloud')
   await radio(page, 'Standard access & parking').click()
   await answer(page, 'Facility safety orientation completed?', 'Yes')
   await button(page, 'Continue').click()
@@ -93,7 +94,8 @@ test('task (a): first report of the day, from the fresh scenario to Submit', asy
   await button(page, 'Submit report').click()
 
   // Submitted
-  await expect(heading(page)).toHaveText(/^Report submitted at \d{1,2}:\d{2} (AM|PM)$/)
+  await expect(page.getByText(/^Submitted · Last updated \d{1,2}:\d{2} (AM|PM)$/)).toBeVisible()
+  await expect(page.getByText('Report submitted').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Update report' })).toBeVisible()
   await expect(page.getByText('Missing PPE: Hearing protection').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /^Version 1 ·/ })).toBeVisible()
@@ -110,8 +112,7 @@ const hazardText = 'Cable reel across aisle near rack row 22'
 /** Opens Update report > Found a new hazard and fills the hazard record up to the urgency choice. */
 async function startNewHazard(page: Page, urgency: RegExp) {
   await expect(heading(page)).toContainText('Good morning')
-  await button(page, "View today's report").click()
-  await expect(heading(page)).toHaveText(/^Report submitted at 7:42 AM$/)
+  await expect(page.getByText('Submitted · Last updated 7:42 AM')).toBeVisible()
   await button(page, 'Update report').click()
   await expect(heading(page)).toHaveText('What changed?')
   await noneSelected(page)
@@ -140,7 +141,7 @@ test('task (c): at 10:30 a new hazard appears, from the submitted scenario to Up
   await button(page, 'Save update').click()
 
   await expect(page.getByText('Update saved')).toBeVisible()
-  await expect(heading(page)).toHaveText(/^Report submitted at 7:42 AM$/)
+  await expect(page.getByText(/^Submitted · Last updated \d{1,2}:\d{2} (AM|PM)$/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Access and walkways' })).toBeVisible()
   await expect(page.getByRole('article').filter({ hasText: hazardText })).toBeVisible()
   const newest = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Version \d ·/ }) }).first()
@@ -171,25 +172,25 @@ test.describe('presentation (item 5)', () => {
   test('desktop root URL shows the iPhone frame with the app inside it', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto(BARE)
-    await page.evaluate(() => localStorage.clear())
     await page.goto('./')
     await expect(page.locator('iframe')).toHaveCount(1)
     const app = page.frameLocator('iframe')
     await expect(app.getByRole('heading', { name: /Good morning/ })).toBeVisible()
-    await expect(app.getByRole('button', { name: "Start today's report" })).toBeVisible()
+    await expect(app.getByRole('button', { name: "Start report" })).toBeVisible()
     expect(new URL(page.url()).pathname).toBe('/R3-prototype/')
   })
 
-  test('a scenario link works inside the frame and survives a reload', async ({ page }) => {
+  test('a scenario link works inside the frame, leaves the address bar, and a reload starts fresh', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('./?scenario=submitted')
     const app = page.frameLocator('iframe')
-    await expect(app.getByRole('button', { name: "View today's report" })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Update report' })).toBeVisible()
     expect(new URL(page.url()).searchParams.has('scenario'), 'the scenario leaves the address bar').toBe(false)
-    await app.getByRole('button', { name: "View today's report" }).click()
     await app.getByRole('button', { name: 'Update report' }).click()
+    await expect(app.getByRole('heading', { name: 'What changed?' })).toBeVisible()
     await page.reload()
-    await expect(page.frameLocator('iframe').getByRole('button', { name: "View today's report" })).toBeVisible()
+    // State lives in memory only (DD-23): after a reload the app is fresh again, on Home, with nothing started.
+    await expect(page.frameLocator('iframe').getByRole('button', { name: 'Start report' })).toBeVisible()
   })
 
   test('phones get the bare app, with no frame', async ({ page }) => {

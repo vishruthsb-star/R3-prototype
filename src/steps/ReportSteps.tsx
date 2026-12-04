@@ -86,7 +86,7 @@ export default function ReportSteps({ onExit, onSubmitted }: { onExit: () => voi
           <div aria-live="polite">{notice && <Toast show text={notice}/>}</div>
           <StepForm step={step} report={today} siteOptions={profile.defaultSites} onAnswer={answer} crew={crew}/>
         </div>
-        <BottomActionBar back="Back" label="Continue" onBack={() => fromReview ? toReview() : index === 0 ? onExit() : go(index - 1)} onNext={() => fromReview ? toReview('Saved') : go(index + 1)} disabled={unmet.length > 0} reason={continueReason(unmet)}/>
+        <BottomActionBar withBack={index > 0} back="Back" label="Continue" onBack={() => fromReview ? toReview() : index === 0 ? onExit() : go(index - 1)} onNext={() => fromReview ? toReview('Saved') : go(index + 1)} disabled={unmet.length > 0} reason={continueReason(unmet)}/>
       </>
     )
   }

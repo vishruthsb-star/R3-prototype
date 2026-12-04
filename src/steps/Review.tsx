@@ -1,7 +1,7 @@
 import { computeFlags, continueReason, reviewSections, sectionStatus, submitReport, submitUnmet, incompleteSections } from '../form/logic'
 import { reviewCopy } from '../form/schema'
 import { useFormStore } from '../form/store'
-import { ActionButton, BottomActionBar, PhotoPicker, StatusPill, StepHeader, TextArea, Toast, ToggleTile, Card } from '../ui/components'
+import { ActionButton, BottomActionBar, Card, MissingNote, PhotoPicker, RequiredLegend, RequiredMark, StatusPill, StepHeader, TextArea, Toast, ToggleTile } from '../ui/components'
 import { FlagGroups } from './FlagGroups'
 import { statusPillText } from './statusText'
 
@@ -25,6 +25,7 @@ export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice
       <div className="steps-scroll">
         <StepHeader title="Review and submit" step={6} next="Submitted"/>
         <div aria-live="polite">{notice && <Toast show text={notice}/>}</div>
+        <RequiredLegend/>
 
         <Card label="Sections">
           <ul className="review-list">
@@ -38,7 +39,7 @@ export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice
         </Card>
 
         {incomplete.length > 0 && (
-          <Card tone="danger" role="alert">
+          <Card tone="danger" role="alert" data-required-missing>
             <p><strong>{reviewCopy.incomplete}</strong></p>
             <ul className="review-links">
               {incomplete.map((section) => <li key={section.id}><ActionButton fillMode="link" className="review-link" onClick={() => onEdit(section.id)}>{section.title}</ActionButton></li>)}
@@ -47,10 +48,11 @@ export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice
         )}
 
         {flags.length > 0 && (
-          <Card tone="warning" labelledBy="unsafe-heading">
-            <h2 className="ui-label" id="unsafe-heading"><span aria-hidden="true">⚠</span> {reviewCopy.unsafeHeading}</h2>
+          <Card tone="warning" labelledBy="unsafe-heading" data-required-missing={today.flagAcknowledgement !== 'yes' || undefined}>
+            <h2 className="ui-label" id="unsafe-heading"><span aria-hidden="true">⚠</span> {reviewCopy.unsafeHeading}<RequiredMark/></h2>
             <FlagGroups flags={flags} onEdit={onEdit}/>
             <Agree text={reviewCopy.acknowledge} on={today.flagAcknowledgement === 'yes'} onChange={(on) => setToday((report) => ({ ...report, flagAcknowledgement: on ? 'yes' : 'unanswered' }))}/>
+            <MissingNote show={today.flagAcknowledgement !== 'yes'}/>
             <p className="ui-help">{reviewCopy.acknowledgeNote}</p>
           </Card>
         )}
@@ -70,12 +72,13 @@ export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice
           <p className="ui-help">{reviewCopy.askLeadNote}</p>
         </Card>
 
-        <Card>
-          <strong className="ui-label">Certification</strong>
+        <Card data-required-missing={today.certification !== 'yes' || undefined}>
+          <strong className="ui-label">Certification<RequiredMark/></strong>
           <Agree text={reviewCopy.certify} on={today.certification === 'yes'} onChange={(on) => setToday((report) => ({ ...report, certification: on ? 'yes' : 'unanswered' }))}/>
+          <MissingNote show={today.certification !== 'yes'}/>
         </Card>
       </div>
-      <BottomActionBar back="Back" label="Submit report" onBack={onBack} disabled={unmet.length > 0} reason={continueReason(unmet)}
+      <BottomActionBar withBack back="Back" label="Submit report" onBack={onBack} disabled={unmet.length > 0} reason={continueReason(unmet)}
         onNext={() => { setToday((report) => submitReport(report)); setResume(null); onSubmitted() }}/>
     </>
   )

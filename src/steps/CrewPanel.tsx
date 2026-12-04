@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { employeeDirectory, lastCrew } from '../form/mockData'
 import { crewCopy, outsidePersonFields, reportStepTitles, type Question } from '../form/schema'
+import { answered as isAnswered } from '../form/logic'
 import type { CrewMember, Report } from '../form/types'
-import { ActionButton, BottomActionBar, StepHeader, TextField, Card } from '../ui/components'
+import { ActionButton, BottomActionBar, Card, MissingNote, RequiredLegend, RequiredMark, StepHeader, TextField } from '../ui/components'
 
 export interface CrewActions {
   confirmSame: () => void
@@ -20,11 +21,15 @@ function PersonLine({ person }: { person: CrewMember }) {
 /** Section 2. The last crew is suggested; the list below is what actually goes in the report. No checkboxes (DD-11). */
 export function CrewPanel({ question, report, actions }: { question: Question; report: Report; actions: CrewActions }) {
   const answered = report.answers[question.id] === 'yes' || report.answers[question.id] === 'no'
+  // Required group (DD-17): until the crew is confirmed the first card is the missing answer, afterwards the list needs one person.
+  const needsConfirm = !isAnswered(report.answers[question.id])
+  const needsPeople = !needsConfirm && report.crew.length === 0
   return (
     <>
       {!answered && (
-        <Card labelledBy="same-crew-heading">
-          <h2 className="ui-label" id="same-crew-heading">{question.label}</h2>
+        <Card labelledBy="same-crew-heading" data-required-missing={needsConfirm || undefined}>
+          <h2 className="ui-label" id="same-crew-heading">{question.label}<RequiredMark/></h2>
+          <MissingNote show={needsConfirm}/>
           <ul className="crew-list" aria-label="Your last report's crew">
             {lastCrew.map((person) => <li key={person.id}><PersonLine person={person}/></li>)}
           </ul>
@@ -35,8 +40,9 @@ export function CrewPanel({ question, report, actions }: { question: Question; r
         </Card>
       )}
       {(answered || report.crew.length > 0) && (
-        <Card labelledBy="crew-list-heading">
-          <h2 className="ui-label" id="crew-list-heading">People on your report ({report.crew.length})</h2>
+        <Card labelledBy="crew-list-heading" data-required-missing={needsPeople || undefined}>
+          <h2 className="ui-label" id="crew-list-heading">People on your report ({report.crew.length})<RequiredMark/></h2>
+          <MissingNote show={needsPeople}/>
           {report.answers[question.id] === 'yes' && <p className="ui-help">Same crew as your last report.</p>}
           {report.crew.length === 0 && <p className="ui-help">No one is on your report yet.</p>}
           <ul className="crew-list">
@@ -68,9 +74,10 @@ export function AddPerson({ report, onAdd, onBack, plain = false }: { report: Re
       <>
         <div className="steps-scroll">
           {plain ? <header><h1 data-screen-heading tabIndex={-1}>{crewCopy.outside}</h1></header> : <StepHeader title={crewCopy.outside} step={2} next={reportStepTitles[2]}/>}
+          <RequiredLegend/>
           {outsidePersonFields.map((field) => (
             <Card key={field.id}>
-              <TextField label={field.label} type={field.id === 'email' ? 'email' : 'text'} autoComplete={field.id === 'email' ? 'email' : 'off'} helper={'required' in field ? undefined : 'Optional'} value={draft[field.id] ?? ''} onChange={(value) => setDraft((current) => ({ ...current, [field.id]: value }))}/>
+              <TextField label={field.label} type={field.id === 'email' ? 'email' : 'text'} autoComplete={field.id === 'email' ? 'email' : 'off'} required={'required' in field} helper={'required' in field ? undefined : 'Optional'} value={draft[field.id] ?? ''} onChange={(value) => setDraft((current) => ({ ...current, [field.id]: value }))}/>
             </Card>
           ))}
         </div>

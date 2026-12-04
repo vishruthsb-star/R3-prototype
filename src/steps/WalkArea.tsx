@@ -3,7 +3,8 @@ import { areasDone, areasRemaining, blankHazard, categoryProgress, computeFlags,
 import { SCREENED_IN, SCREENED_OUT, reportStepTitles, walkCategories, type WalkCategory } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { Answer, HazardRecord } from '../form/types'
-import { ActionButton, BottomActionBar, ChipPicker, FlagBanner, OptionList, QuestionCard, SectionCard, StepHeader, StopWorkPanel, Toast, ToggleTile, Card } from '../ui/components'
+import { ActionButton, BottomActionBar, Card, ChipPicker, FlagBanner, OptionList, QuestionCard, RequiredLegend, SectionCard, StepHeader, StopWorkPanel, Toast, ToggleTile } from '../ui/components'
+import { requiredState, answered } from '../form/logic'
 import { Field } from './StepForm'
 import { statusPillText as pillText } from './statusText'
 import { HazardCard, HazardRecordScreen } from './HazardRecord'
@@ -79,7 +80,7 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
           {otherHazards.map((hazard) => <HazardCard key={hazard.id} hazard={hazard} onEdit={() => openRecord('other', 'overview', hazard)} onRemove={() => { setToday((report) => removeHazard(report, hazard.id)); setNotice('Hazard removed') }}/>)}
         </div>
       </div>
-      <BottomActionBar back="Back" label="Continue to Review" onBack={onBack} onNext={() => onReview()} disabled={remaining.length > 0} reason={remaining.length ? `Still needed: ${remaining.length <= 2 ? remaining.join(' and ') : `${remaining.slice(0, 2).join(', ')} and ${remaining.length - 2} more`}.` : ''}/>
+      <BottomActionBar withBack back="Back" label="Continue to Review" onBack={onBack} onNext={() => onReview()} disabled={remaining.length > 0} reason={remaining.length ? `Still needed: ${remaining.length <= 2 ? remaining.join(' and ') : `${remaining.slice(0, 2).join(', ')} and ${remaining.length - 2} more`}.` : ''}/>
     </>
   )
 }
@@ -104,10 +105,11 @@ function CategoryScreen({ category, notice, onNotice, onBack, onDone, onAdd, onE
         <StepHeader title={category.title} step={5} next={reportStepTitles[5]}/>
         <div aria-live="polite">{notice && <Toast show text={notice}/>}</div>
         {category.infoText && <p className="ui-intro">{category.infoText}</p>}
+        <RequiredLegend/>
 
         {screening && (
-          <QuestionCard label={screening.label}>
-            <OptionList label={screening.label} options={screening.options ?? []} value={typeof screeningAnswer === 'string' ? screeningAnswer : undefined} onChange={(value) => put(screening.id, value)}/>
+          <QuestionCard label={screening.label} required missing={!answered(screeningAnswer)}>
+            <OptionList label={screening.label} required options={screening.options ?? []} value={typeof screeningAnswer === 'string' ? screeningAnswer : undefined} onChange={(value) => put(screening.id, value)}/>
           </QuestionCard>
         )}
         {screeningAnswer === SCREENED_OUT && <p className="ui-help" role="status">Marked as not part of today’s work. Nothing more to answer here.</p>}
@@ -117,8 +119,9 @@ function CategoryScreen({ category, notice, onNotice, onBack, onDone, onAdd, onE
             {category.questions.map((question) => {
               const value = today.answers[question.id]
               const matches = !!question.hazardWhen && value === question.hazardWhen
+              const { required, missing } = requiredState(question, today)
               return (
-                <QuestionCard key={question.id} label={question.label}>
+                <QuestionCard key={question.id} label={question.label} required={required} missing={missing}>
                   <Field question={question} report={today} siteOptions={[]} onAnswer={put}/>
                   {matches && question.stopWork && <StopWorkPanel text={`${question.label} Contact the PM or Safety Director before continuing.`}/>}
                   {matches && !question.stopWork && <FlagBanner heading="Flagged for review" text={question.label}/>}

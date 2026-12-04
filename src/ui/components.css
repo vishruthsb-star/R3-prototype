@@ -55,9 +55,9 @@ a.ui-button { display: flex; align-items: center; text-decoration: none; }
 
 /* Cards, panels and status */
 /*
- * Cards. The look is Kendo's Card from the Default theme (kendo.scss includes its styles; the values are in docs/CARD-STYLING.md):
- * background surface-alt, 1px border in --kendo-color-border, radius --kendo-border-radius-lg, body padding --kendo-spacing-4 and no
- * shadow, because the theme defines none. Static and tappable cards share all of it; only the tappable one adds a button.
+ * Cards. The look is Kendo's own Card, drawn by the theme styles in kendo.scss. The Default theme has no card shadow, so kendo.scss sets
+ * Kendo's own $kendo-card-shadow (--kendo-elevation-2) and $kendo-card-border; every .k-card, ours and a stock one, then computes
+ * the same box-shadow, border, radius, padding and background (tests/cards.spec.ts compares them). Values: docs/CARD-STYLING.md.
  */
 .ui-card { margin-block: var(--kendo-spacing-3); }
 .ui-card > .k-card-body > :first-child { margin-top: 0; }
@@ -66,7 +66,8 @@ a.ui-button { display: flex; align-items: center; text-decoration: none; }
 .ui-card--warning { background-color: var(--ui-warning-bg); border-color: var(--ui-warning); border-inline-start-width: var(--kendo-spacing-1); }
 .ui-card--danger { background-color: var(--ui-danger-bg); border-color: var(--ui-danger); border-inline-start-width: var(--kendo-spacing-1); }
 .ui-card--success { background-color: var(--ui-success-bg); border-color: var(--ui-success); border-inline-start-width: var(--kendo-spacing-1); }
-.ui-card--tappable { margin-block: var(--kendo-spacing-3); }
+/* A tappable card has the same shadow and radius, and a border at 3:1 or better (the shadow alone would not mark it as a control). */
+.ui-card.ui-card--tappable { margin-block: var(--kendo-spacing-3); border-color: var(--kendo-color-border); }
 /* The whole card is one Kendo Button (flat: transparent, no border of its own), at least 56px high, with a chevron. */
 .ui-card-action.k-button { display: flex; align-items: center; gap: var(--kendo-spacing-3); width: 100%; min-height: var(--ui-touch); padding: var(--kendo-spacing-3) var(--kendo-spacing-4); border-radius: 0; color: inherit; font-weight: var(--kendo-font-weight-semibold); text-align: left; white-space: normal; cursor: pointer; }
 .ui-card-action > .k-button-text { display: flex; align-items: center; gap: var(--kendo-spacing-3); flex: 1; min-width: 0; width: 100%; }
@@ -109,3 +110,15 @@ a.ui-button { display: flex; align-items: center; text-decoration: none; }
 .gallery-state { margin-block: var(--kendo-spacing-3); }
 .gallery-state > * + * { margin-top: var(--kendo-spacing-3); }
 .gallery-state > h3 { margin: 0 0 var(--kendo-spacing-1); font-size: var(--kendo-font-size-lg); font-weight: var(--kendo-font-weight-semibold); color: var(--ui-muted); }
+
+/* Required markers, the legend, the inline "answer this" message, and the Back link at the top of a report-flow screen */
+.ui-req { color: var(--ui-danger); font-weight: var(--kendo-font-weight-bold); }
+.ui-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ui-legend { margin: 0 0 var(--kendo-spacing-3); color: var(--ui-muted); }
+.ui-missing { display: flex; gap: var(--kendo-spacing-2); align-items: center; margin: var(--kendo-spacing-2) 0 0; color: var(--ui-danger); font-weight: var(--kendo-font-weight-bold); }
+.report-top { flex: none; padding: 0 var(--ui-pad); background: var(--ui-bg); border-bottom: 1px solid var(--ui-divider); }
+.report-back.k-button { min-width: calc(var(--kendo-spacing-4) * 5); min-height: var(--ui-touch); padding: 0 var(--kendo-spacing-3) 0 0; color: var(--ui-blue); font-weight: var(--kendo-font-weight-semibold); font-size: var(--ui-size-lead); justify-content: flex-start; }
+.report-back > .k-button-text { display: inline-flex; gap: var(--kendo-spacing-1); align-items: center; }
+
+/* No colour transitions on buttons: a selected answer changes at once (no half-faded state), which also respects reduced motion. */
+.ui .k-button { transition: none; }

@@ -2,7 +2,8 @@
 
 /* Screen frame: scrolling content above a pinned action bar */
 .steps { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--ui-bg); }
-.steps-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--ui-pad); }
+/* The bottom padding leaves room for a card's soft shadow, which a scrolling parent would otherwise cut off. */
+.steps-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--ui-pad) var(--ui-pad) var(--kendo-spacing-6); }
 .steps-scroll header { margin-bottom: var(--kendo-spacing-4); }
 .steps-scroll header h1, .submitted h1 { font-size: var(--ui-size-title); line-height: var(--kendo-line-height-sm); margin: 0 0 var(--kendo-spacing-1); overflow-wrap: anywhere; }
 .steps-scroll header p { margin: var(--kendo-spacing-1) 0; }
@@ -14,7 +15,7 @@
 .step-details > div:last-child { border-bottom: 0; }
 .step-details dt { font-size: var(--kendo-font-size-lg); color: var(--ui-muted); }
 .step-details dd { margin: var(--kendo-spacing-1) 0 0; font-weight: var(--kendo-font-weight-semibold); overflow-wrap: anywhere; }
-.step-call { justify-content: center; margin-top: var(--kendo-spacing-2); text-align: center; overflow-wrap: anywhere; }
+.step-fields { display: grid; gap: var(--kendo-spacing-3); }
 .step-none { margin-top: var(--kendo-spacing-2); }
 .step-none .ui-tiles { grid-template-columns: 1fr; }
 

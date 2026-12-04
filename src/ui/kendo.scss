@@ -1,7 +1,12 @@
 // Kendo Default theme 14.9.0, component-only styles (docs/KENDO-MIGRATION-PLAN.md section 5, docs/KENDO-SPIKE-RESULTS.md "Bundle").
 // Only the components src/ui wraps are included. Each mixin brings its own dependencies and the root design tokens.
 // The spike measured this at 17.4 kB gzip against 104.5 kB for dist/all.css, with identical computed styles.
-@use '@progress/kendo-theme-default/scss/index.scss' as *;
+@use '@progress/kendo-theme-default/scss/index.scss' as * with (
+  // The Default theme's Card has no shadow (docs/CARD-STYLING.md). These are Kendo's own Card variables, set to Kendo's own tokens, so
+  // every .k-card (ours and Kendo's reference card alike) gets a soft shadow and a light outline instead of a dark border.
+  $kendo-card-shadow: var(--kendo-elevation-2),
+  $kendo-card-border: color-mix(in srgb, var(--kendo-color-on-app-surface) 12%, transparent)
+);
 
 @include kendo-button--styles();
 @include kendo-card--styles();

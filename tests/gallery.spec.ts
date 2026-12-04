@@ -6,7 +6,7 @@ test('the component gallery renders every component and passes the accessibility
   await page.goto('./?gallery=1&showcase=0')
   await expect(page.getByRole('heading', { name: 'Component gallery', level: 1 })).toBeVisible()
   const sections = await page.getByRole('heading', { level: 2 }).allInnerTexts()
-  expect(sections).toEqual(['StepHeader', 'SegmentedAnswer', 'OptionList', 'ChoiceList', 'ToggleTile', 'TextField', 'TextArea', 'NumberField', 'ChipPicker', 'QuestionCard', 'StopWorkPanel and FlagBanner', 'StatusPill', 'SectionCard', 'BottomActionBar', 'Card', 'ActionButton and NavButton', 'Toast', 'PhotoPicker'])
+  expect(sections).toEqual(['StepHeader', 'SegmentedAnswer', 'OptionList', 'ChoiceList', 'ToggleTile', 'TextField', 'TextArea', 'NumberField', 'ChipPicker', 'QuestionCard', 'StopWorkPanel and FlagBanner', 'StatusPill', 'SectionCard', 'BottomActionBar', 'Report chrome and required markers', 'Card', 'ActionButton and NavButton', 'Toast', 'PhotoPicker'])
   // heading-order is skipped for this page only: StepHeader renders its own <h1>, so a page of StepHeader demos cannot follow it.
   await audit(page, 'component gallery', ['heading-order'])
 })
@@ -69,9 +69,9 @@ test('ARIA wiring on the Kendo-backed components', async ({ page }) => {
   const primary = bar.getByRole('button', { name: 'Continue' })
   await expect(primary).toHaveAttribute('aria-disabled', 'true')
   await expect(primary).not.toHaveAttribute('disabled', /.*/)
-  await expect(primary).toHaveAccessibleDescription('Still needed: Site, Project and 2 more.')
   await primary.click({ force: true })
-  await expect(bar.getByRole('alert')).toBeFocused()
+  // Pressing the blocked button jumps to the first unanswered required question on the page and focuses it.
+  await expect(page.getByRole('textbox', { name: /^Name/ })).toBeFocused()
 
   // Progress: Kendo's bar with our value text, and not an extra tab stop
   const progress = page.getByRole('progressbar', { name: 'Report progress' }).first()

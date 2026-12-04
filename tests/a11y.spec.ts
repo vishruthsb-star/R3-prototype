@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { audit, button, radio, scenario, seed } from './helpers'
+import { audit, button, goHome, radio, scenario, seed } from './helpers'
 
 const heading = (page: Page) => page.locator('h1').first()
 
@@ -20,7 +20,7 @@ test.describe('fresh scenario', () => {
   test('home, steps 1-4 and the walk', async ({ page }) => {
     await scenario(page, 'fresh')
     await audit(page, 'Home (fresh)')
-    await button(page, "Start today's report").click()
+    await button(page, "Start report").click()
     await audit(page, 'Step 1 (empty)')
     await radio(page, 'Data Center Site A').click()
     await radio(page, 'Hall B Fit-out').click()
@@ -86,6 +86,7 @@ test.describe('in-progress scenario', () => {
     await audit(page, 'Home (in progress)')
     await page.getByRole('button', { name: /^Continue report/ }).click()
     await audit(page, 'Resumed step')
+    await goHome(page)
     await page.getByRole('button', { name: 'Profile' }).click()
     await audit(page, 'Profile')
     await page.getByRole('button', { name: 'Reports' }).click()
@@ -106,8 +107,6 @@ test.describe('submitted scenario', () => {
   test('today, update paths, reports', async ({ page }) => {
     await scenario(page, 'submitted')
     await audit(page, 'Home (submitted)')
-    await page.getByRole('button', { name: 'Home' }).click()
-    await button(page, "View today's report").click()
     await page.getByRole('button', { name: /^Version 1/ }).click()
     await audit(page, "Today's report (timeline expanded)")
 
@@ -137,10 +136,11 @@ test.describe('submitted scenario', () => {
     await button(page, 'Back').click(); await button(page, 'Back').click(); await button(page, 'Back').click()
     await radio(page, /Found a new hazard/).click(); await button(page, 'Next').click()
     await audit(page, 'Update: new hazard record')
-    await button(page, 'Cancel').click()
+    await button(page, 'Back').click()
     await radio(page, /Complete pending task/).click(); await button(page, 'Next').click()
     await audit(page, 'Update: pending task group')
 
+    await goHome(page)
     await page.getByRole('button', { name: 'Reports' }).click()
     await audit(page, 'Reports (submitted)')
     await page.locator('.crew-list .report-row').first().click()
@@ -162,9 +162,10 @@ test.describe('observer scenario', () => {
 
 test('every screen moves focus to its heading', async ({ page }) => {
   await scenario(page, 'fresh')
-  await button(page, "Start today's report").click()
+  await button(page, "Start report").click()
   await expect(heading(page)).toBeFocused()
   await radio(page, 'Data Center Site A').click()
+  await goHome(page)
   await page.getByRole('button', { name: 'Reports' }).click()
   await expect(heading(page)).toBeFocused()
   await page.getByRole('button', { name: 'Profile' }).click()
@@ -173,13 +174,14 @@ test('every screen moves focus to its heading', async ({ page }) => {
 
 test('a blocked Continue explains itself and moves focus to the message', async ({ page }) => {
   await scenario(page, 'fresh')
-  await button(page, "Start today's report").click()
+  await button(page, "Start report").click()
   const next = button(page, 'Continue')
   await expect(next).toHaveAttribute('aria-disabled', 'true')
   // Playwright treats aria-disabled as not clickable, but a real tap goes through and is handled by the app.
   await next.click({ force: true })
-  await expect(page.getByRole('alert')).toContainText('Still needed')
-  await expect(page.getByRole('alert')).toBeFocused()
+  // The first unanswered required question gets focus and says what is missing, in words with an icon.
+  await expect(page.getByRole('radio', { name: 'Data Center Site A', exact: true })).toBeFocused()
+  await expect(page.getByText('Answer this question to continue').first()).toBeVisible()
   await expect(heading(page)).toHaveText('Site and project')
 })
 
@@ -187,7 +189,7 @@ test.describe('desktop width (1280px)', () => {
   test.use({ viewport: { width: 1280, height: 900 } })
 
   test('is a responsive web app: centred readable column, navigation as a side rail', async ({ page }) => {
-    await seed(page, { walk: 'none', resume: { screen: 'step', step: 4 } })
+    await seed(page, { walk: 'none' })
     const layout = await page.evaluate(() => {
       const screen = document.querySelector('.final-screen')!.getBoundingClientRect()
       const nav = document.querySelector('.final-nav')!.getBoundingClientRect()

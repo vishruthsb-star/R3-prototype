@@ -23,11 +23,12 @@ describe('StepForm renders from the schema', () => {
     expect(markup).not.toContain('aria-pressed="true"')
     expect(markup).not.toMatch(/<input[^>]*type="checkbox"/)
   })
-  it('hides the project card until a project is chosen, then shows read-only details', () => {
+  it('hides the project card until a project is chosen, then shows editable details without the emergency contact', () => {
     expect(html(0)).not.toContain('Project details')
     const withProject = html(0, { project: 'Hall B Fit-out' })
     expect(withProject).toContain('Project details')
-    expect(withProject).toContain('href="tel:+15715550142"')
+    expect(withProject).toContain('value="Northwind Cloud"')
+    expect(withProject).not.toContain('tel:')
   })
   it('plan starts empty with the helper and starters', () => {
     const markup = decode(html(2))

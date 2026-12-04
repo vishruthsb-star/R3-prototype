@@ -24,6 +24,52 @@ async function layout(page: Page) {
   })
 }
 
+test.describe('Home states and the first screen', () => {
+  test('empty storage lands on Home in the fresh state: no sign-up, no Today card, "Start report"', async ({ page }) => {
+    await page.goto(BARE)
+    await page.goto(BARE)
+    await expect(page.getByRole('heading', { name: /^Good morning, John$/ })).toBeVisible()
+    await expect(page.getByText("You'll only enter this once")).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
+    await expect(button(page, 'Start report')).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible()
+  })
+
+  test('sign-up is reachable only through ?scenario=first-run', async ({ page }) => {
+    await scenario(page, 'first-run')
+    await expect(page.getByText("You'll only enter this once. Daily reports use it automatically.")).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible()
+  })
+
+  test('the button copy has no step number or step name, in any state', async ({ page }) => {
+    for (const [name, label] of [['fresh', 'Start report'], ['in-progress', 'Continue report'], ['submitted', 'Update report']] as const) {
+      await scenario(page, name)
+      await expect(page.locator('.home > .ui-bottom .k-button')).toHaveText(label)
+    }
+  })
+
+  test('tapping Start and leaving without answering still counts as not started; one saved answer starts it', async ({ page }) => {
+    await scenario(page, 'fresh')
+    await button(page, 'Start report').click()
+    await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('Site and project')
+    await button(page, 'Back to home').click()
+    await expect(button(page, 'Start report')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
+    await button(page, 'Start report').click()
+    await page.getByRole('radio', { name: 'Data Center Site A', exact: true }).click()
+    await button(page, 'Back to home').click()
+    await expect(button(page, 'Continue report')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
+    await expect(page.getByText(/^0 hazards · 0 flags · 0 pending tasks$/)).toBeVisible()
+  })
+
+  test('an unstarted report never shows flags on Home, whatever the stored state', async ({ page }) => {
+    await seed(page, { steps: false })
+    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
+    await expect(page.getByText(/\d+ flags?/)).toHaveCount(0)
+  })
+})
+
 test.describe('Home: order and content', () => {
   test('a fresh day: header, note, emergency contact first, no Today card, no Recent reports', async ({ page }) => {
     await scenario(page, 'fresh')
@@ -38,7 +84,7 @@ test.describe('Home: order and content', () => {
     await expect(page.getByRole('heading', { name: 'Recent reports' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'See all' })).toHaveCount(0)
     expect(l.bodyText).not.toMatch(ISO_DATE)
-    await expect(button(page, "Start today's report")).toBeVisible()
+    await expect(button(page, "Start report")).toBeVisible()
   })
 
   test('once a report exists the Today card follows the emergency contact', async ({ page }) => {
@@ -47,15 +93,27 @@ test.describe('Home: order and content', () => {
     expect(l.cards).toEqual(['Site emergency contact', 'Today'])
     await expect(page.getByText('0 hazards · 0 flags · 0 pending tasks')).toBeVisible()
     await expect(page.getByText('Last updated: Not submitted yet')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Continue report: Step \d of 6, / })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continue report', exact: true })).toBeVisible()
   })
 
-  test('counts are singular for one: 1 hazard, 1 flag, 1 pending task', async ({ page }) => {
-    await seed(page, { walk: 'all', arc: true, hazard: true, submit: true })
+  test('counts are singular for one: 1 hazard, 1 flag', async ({ page }) => {
+    await seed(page, { walk: 'all', hazard: true })
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
-    await expect(page.getByText(/^1 hazard · 1 flag · 1 pending task$/)).toBeVisible()
-    expect((await layout(page)).bodyText).not.toMatch(/\b1 (hazards|flags|tasks)\b/)
-    await expect(button(page, "View today's report")).toBeVisible()
+    await expect(page.getByText(/^1 hazard · 1 flag · 0 pending tasks$/)).toBeVisible()
+    expect((await layout(page)).bodyText).not.toMatch(/(^|[^0-9])1 (hazards|flags|tasks)/)
+  })
+
+  test('after submit there is no Today card: the report itself sits under the emergency contact', async ({ page }) => {
+    await seed(page, { walk: 'all', arc: true, hazard: true, submit: true })
+    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0)
+    expect((await layout(page)).cards[0]).toBe('Site emergency contact')
+    await expect(page.getByText(/^Submitted · Last updated [0-9]{1,2}:[0-9]{2} (AM|PM)$/)).toBeVisible()
+    await expect(page.getByRole("heading", { name: /^Hazards [(]/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pending tasks' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Version timeline' })).toBeVisible()
+    await expect(button(page, 'Update report')).toBeVisible()
+    await expect(page.getByText('Your lead has not approved')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Approve as lead/ })).toHaveCount(0)
   })
 
   test('Reports shows friendly dates and correct plurals', async ({ page }) => {
@@ -114,7 +172,6 @@ test('on a short screen the content scrolls and the bar stays put', async ({ pag
 test('the bar stays inside the phone screen in the iPhone frame', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(BARE)
-  await page.evaluate(() => localStorage.clear())
   await page.goto('./?scenario=in-progress')
   const frame = page.frameLocator('iframe')
   const primary = frame.getByRole('button', { name: /^Continue report/ })
@@ -123,7 +180,9 @@ test('the bar stays inside the phone screen in the iPhone frame', async ({ page 
   const bar = (await frame.locator('.home > .ui-bottom').boundingBox())!
   const nav = (await frame.locator('.final-nav').boundingBox())!
   const button = (await primary.boundingBox())!
-  expect(button.height).toBeGreaterThanOrEqual(55.5)
+  // The frame scales the phone, so boxes seen from the page are scaled too; divide by the scale to get the app's own pixels.
+  const scale = screen.width / (await primary.evaluate(() => window.innerWidth))
+  expect(button.height / scale, 'button height in app pixels').toBeGreaterThanOrEqual(55.5)
   expect(Math.abs(bar.y + bar.height - nav.y), 'bar directly above the navigation').toBeLessThanOrEqual(1)
   expect(bar.x).toBeGreaterThanOrEqual(screen.x - 0.5)
   expect(bar.x + bar.width).toBeLessThanOrEqual(screen.x + screen.width + 0.5)

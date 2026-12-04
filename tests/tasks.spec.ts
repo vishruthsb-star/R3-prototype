@@ -1,10 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
-import { button, radio, scenario, seed, STORAGE_KEY } from './helpers'
+import { button, radio, scenario, seed, stored } from './helpers'
 
 /** Keeps docs/TEST-TASKS.md honest: tasks (b), (d), (e) and (f) are followed exactly as written there. */
 
 const heading = (page: Page) => page.locator('h1').first()
-const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, STORAGE_KEY)
 
 test('task (b): an observer marks the other sections not applicable', async ({ page }) => {
   await scenario(page, 'observer')
@@ -32,7 +31,6 @@ test('task (b) control: a field worker never sees the opt-in', async ({ page }) 
 test('task (d): the crew moves to Hall A Level 2', async ({ page }) => {
   await scenario(page, 'submitted')
   await page.getByRole('button', { name: 'Home' }).click()
-  await button(page, "View today's report").click()
   await button(page, 'Update report').click()
   await radio(page, /^Work area changed/).click()
   await button(page, 'Next').click()
@@ -74,7 +72,6 @@ test('task (e): Tuesday\'s report and what changed during the day', async ({ pag
 test('task (f): complete the arc flash pre-entry checks', async ({ page }) => {
   await scenario(page, 'submitted')
   await page.getByRole('button', { name: 'Home' }).click()
-  await button(page, "View today's report").click()
   await expect(page.getByText('Pending tasks')).toBeVisible()
   await expect(page.getByText('Complete before entering the arc flash boundary').first()).toBeVisible()
   await button(page, 'Update report').click()

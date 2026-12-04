@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { computeFlags, formatTime, hazardCategoryOptions } from '../form/logic'
 import { reviewCopy } from '../form/schema'
 import type { HazardRecord, Report } from '../form/types'
-import { ActionButton, Toast, Card } from '../ui/components'
+import { ActionButton, Card } from '../ui/components'
 import { FlagGroups } from './FlagGroups'
 
 const statusWords = { draft: 'Not submitted yet', awaiting_lead_review: 'Waiting for lead review', submitted: 'Submitted' } as const
@@ -52,13 +52,16 @@ function Timeline({ report }: { report: Report }) {
   )
 }
 
-// @screen Today's report (after submit) | Submitted | DD-15, DD-16, DD-18, DD-19
+// @screen Today's report (shown on Home after submit) | Home | DD-15, DD-16, DD-18, DD-19
 // @screen Past report (read only, with timeline) | Reports | DD-16, DD-21
-/** Today's report (editable via Update report) or a past report (readOnly). */
-export default function ReportView({ report, readOnly = false, notice, title, onUpdate, onApprove, onBack }: { report: Report; readOnly?: boolean; notice?: string | null; title: string; onUpdate?: () => void; onApprove?: () => void; onBack?: () => void }) {
+/**
+ * The report itself: a small status line, the flags panel, hazards by category, pending tasks, notes and the version timeline.
+ * Shown on Home once today's report is submitted, and under the title of a past report (readOnly, with the summary).
+ * "Waiting for lead review" is only a status word in the status line (DD-15).
+ */
+export function ReportBody({ report, readOnly = false }: { report: Report; readOnly?: boolean }) {
   const flags = computeFlags(report)
   const last = report.versions.at(-1)
-  const waiting = report.status === 'awaiting_lead_review'
   const answer = (id: string) => (typeof report.answers[id] === 'string' ? report.answers[id] as string : '')
   const summary: [string, string][] = [
     ['Site', answer('site')], ['Project', answer('project')], ['Work area', answer('work-area')], ['Work type', answer('work-type')],
@@ -67,19 +70,8 @@ export default function ReportView({ report, readOnly = false, notice, title, on
   const open = report.hazards.filter((hazard) => !hazard.resolved).length
 
   return (
-    <main className="final-content submitted ui">
-      {onBack && <ActionButton onClick={onBack}>Back to Reports</ActionButton>}
-      <h1 data-screen-heading tabIndex={-1}>{title}</h1>
-      <div aria-live="polite">{notice && <Toast show text={notice}/>}</div>
-      <p><strong>{readOnly ? 'Read only · ' : ''}{statusWords[report.status]}</strong>{last ? ` · Last updated ${formatTime(last.timestamp)}` : ''}</p>
-      {!readOnly && onUpdate && <ActionButton primary className="submitted-update" onClick={onUpdate}>Update report</ActionButton>}
-      {!readOnly && waiting && onApprove && (
-        <Card>
-          <p>Your lead has not approved this report yet.</p>
-          <ActionButton onClick={onApprove}>{reviewCopy.approve} (demo only)</ActionButton>
-        </Card>
-      )}
-      {!readOnly && <p className="ui-help">This demo does not send reports to anyone.</p>}
+    <>
+      <p className="ui-help report-status">{readOnly ? 'Read only · ' : ''}{statusWords[report.status]}{last ? ` · Last updated ${formatTime(last.timestamp)}` : ''}</p>
 
       {flags.length > 0 && (
         <Card tone="warning" labelledBy={`flags-${report.id}`}>
@@ -87,6 +79,18 @@ export default function ReportView({ report, readOnly = false, notice, title, on
           <FlagGroups flags={flags}/>
         </Card>
       )}
+
+      {readOnly && (
+        <Card labelledBy={`sum-${report.id}`}>
+          <h2 className="ui-label" id={`sum-${report.id}`}>Summary</h2>
+          <dl className="step-details">{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not entered'}</dd></div>)}</dl>
+        </Card>
+      )}
+
+      <Card labelledBy={`haz-${report.id}`}>
+        <h2 className="ui-label" id={`haz-${report.id}`}>Hazards ({open} open{report.hazards.length - open ? `, ${report.hazards.length - open} resolved` : ''})</h2>
+        {report.hazards.length ? <HazardGroups hazards={report.hazards}/> : <p className="ui-help">No hazards recorded.</p>}
+      </Card>
 
       {report.pendingTasks.length > 0 && (
         <Card labelledBy={`tasks-${report.id}`}>
@@ -100,20 +104,28 @@ export default function ReportView({ report, readOnly = false, notice, title, on
         </Card>
       )}
 
-      <Card labelledBy={`sum-${report.id}`}>
-        <h2 className="ui-label" id={`sum-${report.id}`}>Summary</h2>
-        <dl className="step-details">{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not entered'}</dd></div>)}</dl>
-      </Card>
-
-      <Card labelledBy={`haz-${report.id}`}>
-        <h2 className="ui-label" id={`haz-${report.id}`}>Hazards ({open} open{report.hazards.length - open ? `, ${report.hazards.length - open} resolved` : ''})</h2>
-        {report.hazards.length ? <HazardGroups hazards={report.hazards}/> : <p className="ui-help">No hazards recorded.</p>}
-      </Card>
+      {report.comments.trim() && (
+        <Card labelledBy={`notes-${report.id}`}>
+          <h2 className="ui-label" id={`notes-${report.id}`}>Additional notes</h2>
+          <p>{report.comments}</p>
+        </Card>
+      )}
 
       <Card labelledBy={`time-${report.id}`}>
         <h2 className="ui-label" id={`time-${report.id}`}>Version timeline</h2>
         <Timeline report={report}/>
       </Card>
+    </>
+  )
+}
+
+/** A past report: a title, a way back to Reports, and the report read only. */
+export default function ReportView({ report, title, onBack }: { report: Report; title: string; onBack: () => void }) {
+  return (
+    <main className="final-content submitted ui">
+      <ActionButton onClick={onBack}>Back to Reports</ActionButton>
+      <h1 data-screen-heading tabIndex={-1}>{title}</h1>
+      <ReportBody report={report} readOnly/>
     </main>
   )
 }

@@ -3,10 +3,33 @@ import { Button } from '@progress/kendo-react-buttons'
 import { TextArea as KendoTextArea, TextBox } from '@progress/kendo-react-inputs'
 import { Card as KendoCard, CardBody } from '@progress/kendo-react-layout'
 import { ProgressBar, type ProgressBarHandle } from '@progress/kendo-react-progressbars'
+import { useChrome } from './chrome'
 import './kendo.scss'
 import './components.css'
 
 type YN = 'yes' | 'no' | 'na' | 'unanswered'
+
+/**
+ * A red asterisk after a required label (--ui-danger, well over 4.5:1). aria-hidden; the words "required" are visually hidden but
+ * part of the accessible name, and the control carries aria-required (DD-17, DD-22).
+ */
+export function RequiredMark() { return <><span className="ui-req" aria-hidden="true"> *</span><span className="ui-sr"> required</span></> }
+/** "* Required" legend at the top of a screen that has required questions. */
+export function RequiredLegend() { return <p className="ui-legend"><span className="ui-req" aria-hidden="true">*</span> Required</p> }
+/** The inline message under an unanswered required question once Continue was pressed. Icon plus words; it disappears when the question is answered. */
+export function MissingNote({ show }: { show: boolean }) {
+  const { attempted } = useChrome()
+  return show && attempted ? <p className="ui-missing" role="status"><span aria-hidden="true">⚠</span> Answer this question to continue</p> : null
+}
+/**
+ * The link at the top-left of every report-flow screen: a Kendo link Button, 56px high and at least 80px wide. On steps 1-6 and the
+ * Walk overview it is "Back to home" (`toHome`); on deeper screens it is "Back" and runs the screen's own onBack.
+ */
+export function ReportTopBar({ toHome }: { toHome?: () => void }) {
+  const { goBack } = useChrome()
+  return <div className="report-top"><Button className="report-back" fillMode="link" onClick={toHome ?? goBack}><span aria-hidden="true">‹</span> {toHome ? 'Back to home' : 'Back'}</Button></div>
+}
+const groupLabel = (label: string | undefined, required?: boolean) => (required && label ? `${label} (required)` : label)
 
 /**
  * Kendo: the button every screen uses for an action that is not an answer (Edit, Remove, Add, Update report, ...).
@@ -69,6 +92,15 @@ export function Card(props: StaticCardProps | TappableCardProps) {
   )
 }
 
+
+/**
+ * Gallery and tests only: a stock Kendo Card with none of our classes. It is the ground truth the static Card is compared with
+ * (tests/cards.spec.ts): same box-shadow, border, radius, padding and background, computed in the browser.
+ */
+export function KendoReferenceCard({ children }: { children: ReactNode }) {
+  return <KendoCard><CardBody>{children}</CardBody></KendoCard>
+}
+
 /**
  * Kendo: a bar with one full-width primary action, pinned directly above the bottom navigation (Home). Same bar, border and
  * safe-area padding as BottomActionBar, so the two look alike; a Kendo Button at 56px with a centred label (DD-05, DD-20).
@@ -107,11 +139,11 @@ function radioGroup(count: number, selected: number, disabled: (index: number) =
  * so our radio semantics and roving-tabindex keyboard handling (radioGroup above) stay exactly as tested. The check mark is
  * our own aria-hidden glyph next to the text, never colour alone. See docs/KENDO-MIGRATION-PLAN.md section 3.
  */
-export function SegmentedAnswer({ value, onChange, hideNa = false, label }: { value: YN; onChange: (value: YN) => void; hideNa?: boolean; label?: string }) {
+export function SegmentedAnswer({ value, onChange, hideNa = false, label, required }: { value: YN; onChange: (value: YN) => void; hideNa?: boolean; label?: string; required?: boolean }) {
   const choices = (hideNa ? [['yes', 'Yes'], ['no', 'No']] : [['yes', 'Yes'], ['no', 'No'], ['na', 'N/A']]) as [YN, string][]
   const keys = radioGroup(choices.length, choices.findIndex(([id]) => id === value), () => false, (index) => onChange(choices[index][0]))
   return (
-    <div className={`ui-segmented${hideNa ? ' ui-segmented--two' : ''}`} role="radiogroup" aria-label={label}>
+    <div className={`ui-segmented${hideNa ? ' ui-segmented--two' : ''}`} role="radiogroup" aria-label={groupLabel(label, required)} aria-required={required || undefined}>
       {choices.map(([id, text], index) => (
         <Button key={id} className="ui-button" role="radio" aria-checked={value === id} tabIndex={keys.tabIndex(index)} onKeyDown={(event) => keys.onKeyDown(event, index)} onClick={() => onChange(id)}>{value === id && <span aria-hidden="true">✓ </span>}{text}</Button>
       ))}
@@ -130,10 +162,10 @@ export interface Choice { value: string; label: string; description?: string; di
  * the exact radio semantics and arrow-key behaviour we already test. Kendo's own `disabled` prop is right here: an unavailable
  * choice should leave the tab order (radioGroup skips it). See docs/KENDO-MIGRATION-PLAN.md section 3.
  */
-export function ChoiceList({ choices, value, onChange, label, className = 'ui-option' }: { choices: Choice[]; value?: string; onChange: (value: string) => void; label: string; className?: string }) {
+export function ChoiceList({ choices, value, onChange, label, className = 'ui-option', required }: { choices: Choice[]; value?: string; onChange: (value: string) => void; label: string; className?: string; required?: boolean }) {
   const keys = radioGroup(choices.length, choices.findIndex((choice) => choice.value === value), (index) => !!choices[index].disabled, (index) => onChange(choices[index].value))
   return (
-    <div className="ui-options" role="radiogroup" aria-label={label}>
+    <div className="ui-options" role="radiogroup" aria-label={groupLabel(label, required)} aria-required={required || undefined}>
       {choices.map((choice, index) => (
         <Button key={choice.value} className={className} role="radio" aria-checked={value === choice.value} disabled={choice.disabled} tabIndex={keys.tabIndex(index)} onKeyDown={(event) => keys.onKeyDown(event, index)} onClick={() => onChange(choice.value)}>
           <strong>{value === choice.value && <span aria-hidden="true">✓ </span>}{choice.label}</strong>
@@ -145,10 +177,10 @@ export function ChoiceList({ choices, value, onChange, label, className = 'ui-op
 }
 
 /** Kendo: same as ChoiceList (Kendo Buttons with role="radio"), for a plain list of strings. */
-export function OptionList({ options, value, onChange, label }: { options: string[]; value?: string; onChange: (value: string) => void; label?: string }) {
+export function OptionList({ options, value, onChange, label, required }: { options: string[]; value?: string; onChange: (value: string) => void; label?: string; required?: boolean }) {
   const keys = radioGroup(options.length, options.findIndex((option) => option === value), () => false, (index) => onChange(options[index]))
   return (
-    <div className="ui-options" role="radiogroup" aria-label={label}>
+    <div className="ui-options" role="radiogroup" aria-label={groupLabel(label, required)} aria-required={required || undefined}>
       {options.map((option, index) => (
         <Button key={option} className="ui-option" role="radio" aria-checked={value === option} tabIndex={keys.tabIndex(index)} onKeyDown={(event) => keys.onKeyDown(event, index)} onClick={() => onChange(option)}>{value === option && <span aria-hidden="true">✓ </span>}{option}</Button>
       ))}
@@ -163,9 +195,9 @@ export function OptionList({ options, value, onChange, label }: { options: strin
  * would change how every PPE, "who was told" and chip control is announced, and its chips are about 26px (DD-05 needs 56px).
  * The state shows as a check or circle glyph plus the text, never colour alone. See docs/KENDO-MIGRATION-PLAN.md section 3.
  */
-export function ToggleTile({ options, values, onChange, label }: { options: string[]; values: string[]; onChange: (values: string[]) => void; label?: string }) {
+export function ToggleTile({ options, values, onChange, label, required }: { options: string[]; values: string[]; onChange: (values: string[]) => void; label?: string; required?: boolean }) {
   return (
-    <div className="ui-tiles" role="group" aria-label={label}>
+    <div className="ui-tiles" role="group" aria-label={groupLabel(label, required)}>
       {options.map((option) => {
         const selected = values.includes(option)
         return (
@@ -186,13 +218,15 @@ const describedBy = (id: string, helper?: string, error?: string) => [helper && 
  * inner <input> gets the matching id through inputAttributes (DD-22). Kendo's own sizes top out near 42px, so components.css
  * stretches the box to 56px (DD-05). See docs/KENDO-MIGRATION-PLAN.md section 3.
  */
-export function TextField({ label, value, onChange, helper, error, type = 'text', autoComplete }: { label: string; value: string; onChange: (value: string) => void; helper?: string; error?: string; type?: string; autoComplete?: string }) {
+export function TextField({ label, value, onChange, helper, error, type = 'text', autoComplete, required, missing }: { label: string; value: string; onChange: (value: string) => void; helper?: string; error?: string; type?: string; autoComplete?: string; required?: boolean; missing?: boolean }) {
   const id = useId()
+  const lacking = required && (missing ?? !value.trim())
   return (
-    <div>
-      <label className="ui-label" htmlFor={id}>{label}</label>
+    <div data-required-missing={lacking || undefined}>
+      <label className="ui-label" htmlFor={id}>{label}{required && <RequiredMark/>}</label>
       <TextBox className="ui-field" value={value} valid={!error} onChange={(event) => onChange(String(event.value ?? ''))}
-        inputAttributes={{ id, type, autoComplete, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy(id, helper, error) }}/>
+        inputAttributes={{ id, type, autoComplete, 'aria-required': required || undefined, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy(id, helper, error) }}/>
+      <MissingNote show={!!lacking}/>
       {helper && <p id={`${id}-help`} className="ui-help">{helper}</p>}
       {error && <p id={`${id}-error`} className="ui-error" role="alert">{error}</p>}
     </div>
@@ -200,22 +234,24 @@ export function TextField({ label, value, onChange, helper, error, type = 'text'
 }
 
 /** Kendo: a Kendo TextArea with our <label for>, for the same reasons as TextField. */
-export function TextArea({ label, value, onChange, helper, error }: Parameters<typeof TextField>[0]) {
+export function TextArea({ label, value, onChange, helper, error, required, missing }: Parameters<typeof TextField>[0]) {
   const id = useId()
+  const lacking = required && (missing ?? !value.trim())
   return (
-    <div>
-      <label className="ui-label" htmlFor={id}>{label}</label>
+    <div data-required-missing={lacking || undefined}>
+      <label className="ui-label" htmlFor={id}>{label}{required && <RequiredMark/>}</label>
       <KendoTextArea className="ui-field" id={id} rows={4} value={value} valid={!error} resizable="vertical" onChange={(event) => onChange(event.value)}
-        aria-invalid={error ? true : undefined} ariaDescribedBy={describedBy(id, helper, error)}/>
+        aria-required={required || undefined} aria-invalid={error ? true : undefined} ariaDescribedBy={describedBy(id, helper, error)}/>
+      <MissingNote show={!!lacking}/>
       {helper && <p id={`${id}-help`} className="ui-help">{helper}</p>}
       {error && <p id={`${id}-error`} className="ui-error" role="alert">{error}</p>}
     </div>
   )
 }
 
-export function ChipPicker({ options, values, onChange, text, onTextChange, label = 'Additional details (optional)', helper, multiline = false, chipsLabel }: { options: string[]; values: string[]; onChange: (values: string[]) => void; text: string; onTextChange: (value: string) => void; label?: string; helper?: string; multiline?: boolean; chipsLabel?: string }) {
+export function ChipPicker({ options, values, onChange, text, onTextChange, label = 'Additional details (optional)', helper, multiline = false, chipsLabel, required, missing }: { options: string[]; values: string[]; onChange: (values: string[]) => void; text: string; onTextChange: (value: string) => void; label?: string; helper?: string; multiline?: boolean; chipsLabel?: string; required?: boolean; missing?: boolean }) {
   const Field = multiline ? TextArea : TextField
-  return <><ToggleTile options={options} values={values} onChange={onChange} label={chipsLabel}/><Field label={label} value={text} onChange={onTextChange} helper={helper}/></>
+  return <><ToggleTile options={options} values={values} onChange={onChange} label={chipsLabel}/><Field label={label} value={text} onChange={onTextChange} helper={helper} required={required} missing={missing}/></>
 }
 
 /**
@@ -255,17 +291,18 @@ export function FlagBanner({ heading, text }: { heading: string; text: string })
 /**
  * Kendo: a Card around a label, an optional info disclosure (aria-expanded / aria-controls, a Kendo Button) and the answer control.
  */
-export function QuestionCard({ label, info, children }: { label: string; info?: string; children: ReactNode }) {
+export function QuestionCard({ label, info, children, required, missing }: { label: string; info?: string; children: ReactNode; required?: boolean; missing?: boolean }) {
   const [open, setOpen] = useState(false)
   const infoId = useId()
   return (
-    <Card>
+    <Card data-required-missing={required && missing ? true : undefined}>
       <div className="ui-question-head">
-        <strong className="ui-label">{label}</strong>
+        <strong className="ui-label">{label}{required && <RequiredMark/>}</strong>
         {info && <Button className="ui-info" rounded="full" aria-expanded={open} aria-controls={infoId} aria-label={`More about: ${label}`} onClick={() => setOpen(!open)}>i</Button>}
       </div>
       {open && <p id={infoId} className="ui-help">{info}</p>}
       {children}
+      <MissingNote show={!!(required && missing)}/>
     </Card>
   )
 }
@@ -289,25 +326,39 @@ export function StepHeader({ title, step, next }: { title: string; step: number;
 }
 
 /**
- * Fixed bottom bar. A blocked primary button stays focusable (aria-disabled) so it can explain itself:
- * pressing it moves focus to the reason, announced as an alert (DD-17).
+ * Fixed bottom bar: the primary button, full width and 56px, or (steps 2-6, `withBack`) a Back button a third wide and the primary
+ * button beside it with an 8px gap. Back runs the `onBack` each screen passes, with no validation; deeper screens also reach it
+ * through the top-left link (ReportTopBar). A blocked button stays focusable (aria-disabled, faded); pressing it scrolls to the first unanswered
+ * required question ([data-required-missing]), focuses it and lets its inline message appear (DD-17). Screens whose blocked state
+ * has no such question get the same message here instead. `back` and `reason` are accepted and ignored so screens need no change.
  *
- * Kendo: both buttons are Kendo Buttons. Never pass Kendo's `disabled` prop here: it sets the native attribute, removes the
- * button from the tab order and so cannot explain itself (verified in docs/KENDO-SPIKE-RESULTS.md, item 1). Kendo's theme has
- * no [aria-disabled] styling, so the blocked look comes from our own rule in components.css.
+ * Kendo: a Kendo Button. Never pass Kendo's `disabled` prop: it sets the native attribute, removes the button from the tab order and
+ * so cannot be pressed to jump to the missing answer (docs/KENDO-SPIKE-RESULTS.md, item 1). The faded look is our own rule.
  */
-export function BottomActionBar({ label, back, onBack, onNext, disabled, reason }: { label: string; back: string; onBack: () => void; onNext: () => void; disabled?: boolean; reason?: string }) {
-  const reasonId = useId()
-  const reasonRef = useRef<HTMLParagraphElement>(null)
-  const [pressedFor, setPressedFor] = useState<string | null>(null)
+export function BottomActionBar({ label, onBack, onNext, disabled, withBack }: { label: string; back?: string; onBack: () => void; onNext: () => void; disabled?: boolean; reason?: string; withBack?: boolean }) {
+  const chrome = useChrome()
+  const [noTarget, setNoTarget] = useState(false)
   const blocked = !!disabled
-  const text = blocked && reason ? reason : ''
+  const { setBack } = chrome
+  useEffect(() => { setBack(onBack) })
+  const press = () => {
+    if (!blocked) return onNext()
+    chrome.setAttempted()
+    setNoTarget(!document.querySelector('[data-required-missing]'))
+    window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>('[data-required-missing]')
+      if (!target) return
+      target.scrollIntoView({ block: 'center' })
+      const control = target.querySelector<HTMLElement>('input, textarea, [role=radio][tabindex="0"], button:not([disabled])') ?? target
+      if (control === target) target.tabIndex = -1
+      control.focus({ preventScroll: true })
+    }, 0)
+  }
   return (
-    <footer className="ui-bottom">
-      <p id={reasonId} ref={reasonRef} tabIndex={-1} className="ui-reason" role={blocked && pressedFor === text && text ? 'alert' : undefined} aria-live={pressedFor === text && text ? undefined : 'polite'}>{text}</p>
-      <Button className="ui-button" size="large" fillMode="outline" onClick={onBack}>{back}</Button>
-      <Button className="ui-primary ui-button" size="large" themeColor="primary" aria-disabled={blocked || undefined} aria-describedby={text ? reasonId : undefined}
-        onClick={() => { if (!blocked) return onNext(); setPressedFor(text); window.setTimeout(() => reasonRef.current?.focus(), 0) }}>{label}</Button>
+    <footer className={`ui-bottom${withBack ? '' : ' ui-bottom--single'}`}>
+      {blocked && chrome.attempted && noTarget && <p className="ui-missing ui-reason" role="alert"><span aria-hidden="true">⚠</span> Answer this question to continue</p>}
+      {withBack && <Button className="ui-button" size="large" fillMode="outline" onClick={onBack}>Back</Button>}
+      <Button className="ui-primary ui-button" size="large" themeColor="primary" aria-disabled={blocked || undefined} onClick={press}>{label}</Button>
     </footer>
   )
 }

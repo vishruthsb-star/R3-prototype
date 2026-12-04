@@ -1,7 +1,7 @@
-import { arcFlashPreEntry, formSteps, hazardWhoOptions, otherHazardCategories, SCREENED_IN, SCREENED_OUT, walkAreas, walkCategories, orderedCategories as schemaOrdered, type WalkCategory } from './schema'
+import { arcFlashPreEntry, formSteps, hazardWhoOptions, otherHazardCategories, SCREENED_IN, SCREENED_OUT, walkAreas, walkCategories, orderedCategories as schemaOrdered, type Question, type WalkCategory } from './schema'
 import type { Answer, CrewMember, Flag, HazardRecord, PendingTask, Report, Trade, Version } from './types'
 export type SectionStatus = 'complete' | 'not_today' | 'needs_attention' | 'incomplete'
-const answered = (value: unknown) => value !== undefined && value !== null && value !== 'unanswered' && (typeof value !== 'string' || value.trim() !== '') && (!Array.isArray(value) || value.length > 0)
+export const answered = (value: unknown) => value !== undefined && value !== null && value !== 'unanswered' && (typeof value !== 'string' || value.trim() !== '') && (!Array.isArray(value) || value.length > 0)
 const sections = [...formSteps, ...walkCategories]
 const plain = (label: string) => label.replace(/\?$/, '')
 /** What is still needed before a section counts as complete, in plain words. Drives both Continue and the section status. */
@@ -24,23 +24,77 @@ export const unmetRequirements = (report: Report, sectionId: string): string[] =
   return unmet
 }
 export const sectionStatus = (report: Report, sectionId: string): SectionStatus => { const section = sections.find((item) => item.id === sectionId); if (!section) return 'incomplete'; const screening = 'screening' in section ? (section as { screening?: { id: string } }).screening : undefined; if (screening && report.answers[screening.id] === "Not part of today's work") return 'not_today'; if (unmetRequirements(report, sectionId).length) return 'incomplete'; const flags = computeFlags(report).filter((flag) => flag.sectionId === sectionId); return flags.length ? 'needs_attention' : 'complete' }
-export const computeFlags = (report: Report): Flag[] => { const flags: Flag[] = []; const missing = report.answers['ppe-missing']; if (Array.isArray(missing) && missing.length) flags.push({ id: 'missing-ppe', kind: 'missing_ppe', message: `Missing PPE: ${missing.join(', ')}`, sectionId: 'ppe', questionId: 'ppe-missing' }); if (report.answers['orientation-complete'] === 'no') flags.push({ id: 'orientation', kind: 'orientation', message: 'Orientation not completed', sectionId: 'site-project', questionId: 'orientation-complete' }); for (const step of formSteps) for (const question of step.questions) { if (question.id === 'orientation-complete' || !question.hazardWhen || report.answers[question.id] !== question.hazardWhen) continue; flags.push({ id: `hazard-${question.id}`, kind: 'hazard_answer', message: question.label, sectionId: step.id, questionId: question.id }) } for (const category of walkCategories) { if (category.screening && report.answers[category.screening.id] === "Not part of today's work") continue; for (const question of category.questions) { if (question.hazardWhen && report.answers[question.id] === question.hazardWhen) flags.push({ id: `hazard-${question.id}`, kind: question.stopWork ? 'stop_work' : 'hazard_answer', message: question.stopWork ? `Stop work: ${question.label}` : question.label, sectionId: category.id, questionId: question.id }) } if (category.competentPicker && report.answers[category.screening?.id ?? ''] === "Part of today's work" && !(report.competentPeople[category.competentPicker.id] ?? []).some((id) => report.crew.some((member) => member.id === id))) flags.push({ id: `competent-${category.id}`, kind: 'competent_person', message: category.competentPicker.flag, sectionId: category.id }) } for (const hazard of report.hazards.filter((item) => !item.resolved)) { if (hazard.urgency === 'Immediate danger') flags.push({ id: `immediate-${hazard.id}`, kind: 'immediate_danger', message: `Immediate danger: ${hazard.whatWhere}`, sectionId: 'walk' }); if (hazard.canMitigate === 'no') flags.push({ id: `mitigate-${hazard.id}`, kind: 'cannot_mitigate', message: `Can't be fully mitigated: ${hazard.whatWhere}`, sectionId: 'walk' }) } for (const task of report.pendingTasks) for (const [key, value] of Object.entries(task.answers ?? {})) if (value === 'no') { const [group, item] = key.split('-').map(Number); flags.push({ id: `task-${task.id}-${key}`, kind: 'hazard_answer', message: `${task.title}: ${task.groups[group]?.items[item] ?? 'answered No'}`, sectionId: task.sectionId }) }
-  return flags }
+/**
+ * Every flag comes from something the user actually entered, never from a missing answer:
+ *  - missing PPE: items the user selected as missing (an empty list, or "I'm not missing anything", is no flag);
+ *  - an answer equal to the question's hazardWhen (an unanswered question matches nothing); stopWork questions raise a stop-work flag;
+ *  - orientation answered "no";
+ *  - no competent person chosen, but only once the screening question was answered "Part of today's work";
+ *  - open hazard records marked Immediate danger or "cannot be fully mitigated";
+ *  - "No" answers inside a pending task.
+ * Untouched, unanswered and "not part of today's work" sections therefore never produce a flag, and an unstarted report has none.
+ */
+export const computeFlags = (report: Report): Flag[] => {
+  const flags: Flag[] = []
+  const missing = report.answers['ppe-missing']
+  if (Array.isArray(missing) && missing.length) flags.push({ id: 'missing-ppe', kind: 'missing_ppe', message: `Missing PPE: ${missing.join(', ')}`, sectionId: 'ppe', questionId: 'ppe-missing' })
+  if (report.answers['orientation-complete'] === 'no') flags.push({ id: 'orientation', kind: 'orientation', message: 'Orientation not completed', sectionId: 'site-project', questionId: 'orientation-complete' })
+  for (const step of formSteps) for (const question of step.questions) {
+    if (question.id === 'orientation-complete' || !question.hazardWhen || report.answers[question.id] !== question.hazardWhen) continue
+    flags.push({ id: `hazard-${question.id}`, kind: 'hazard_answer', message: question.label, sectionId: step.id, questionId: question.id })
+  }
+  for (const category of walkCategories) {
+    const screening = category.screening ? report.answers[category.screening.id] : undefined
+    if (screening === SCREENED_OUT) continue
+    for (const question of category.questions) {
+      if (question.hazardWhen && report.answers[question.id] === question.hazardWhen) flags.push({ id: `hazard-${question.id}`, kind: question.stopWork ? 'stop_work' : 'hazard_answer', message: question.stopWork ? `Stop work: ${question.label}` : question.label, sectionId: category.id, questionId: question.id })
+    }
+    if (category.competentPicker && screening === SCREENED_IN) {
+      const chosen = report.competentPeople[category.competentPicker.id] ?? []
+      if (!chosen.some((id) => report.crew.some((member) => member.id === id))) flags.push({ id: `competent-${category.id}`, kind: 'competent_person', message: category.competentPicker.flag, sectionId: category.id })
+    }
+  }
+  for (const hazard of report.hazards.filter((item) => !item.resolved)) {
+    if (hazard.urgency === 'Immediate danger') flags.push({ id: `immediate-${hazard.id}`, kind: 'immediate_danger', message: `Immediate danger: ${hazard.whatWhere}`, sectionId: 'walk' })
+    if (hazard.canMitigate === 'no') flags.push({ id: `mitigate-${hazard.id}`, kind: 'cannot_mitigate', message: `Can't be fully mitigated: ${hazard.whatWhere}`, sectionId: 'walk' })
+  }
+  for (const task of report.pendingTasks) for (const [key, value] of Object.entries(task.answers ?? {})) {
+    if (value !== 'no') continue
+    const [group, item] = key.split('-').map(Number)
+    flags.push({ id: `task-${task.id}-${key}`, kind: 'hazard_answer', message: `${task.title}: ${task.groups[group]?.items[item] ?? 'answered No'}`, sectionId: task.sectionId })
+  }
+  return flags
+}
 /** Index (0-3) of the first daily step that still needs answers, or 4 (Walk the area) once all four are complete. */
 export const firstIncompleteFormStep = (report: Report) => { const index = formSteps.findIndex((step) => sectionStatus(report, step.id) === 'incomplete'); return index === -1 ? formSteps.length : index }
-export const hasStarted = (report: Report) => Object.keys(report.answers).length > 0 || report.crew.length > 0
+/**
+ * "Started": today's report holds at least one saved answer (including a plan entry), a crew change or a hazard. Opening step 1 and
+ * leaving without answering does not count, and neither does an answer that was cleared again (empty text, an empty list, "unanswered").
+ */
+export const hasStarted = (report: Report) => Object.values(report.answers).some(answered) || report.crew.length > 0 || report.hazards.length > 0
 export const orderedCategories = (trade: Trade) => schemaOrdered(trade)
 export const createVersion = (report: Report, summary: string): Version => ({ number: report.versions.length + 1, timestamp: new Date().toISOString(), summary, snapshot: { ...structuredClone(report), versions: [] } })
 
 /** Saves one answer. Choosing a PPE item you have also removes it from the "missing" list (DD-09). */
 export const applyAnswer = (report: Report, id: string, value: Answer): Report => {
   const answers = { ...report.answers, [id]: value }
+  // Choosing another project reloads that project's details, so the edits made to the previous one go (the screen asks first).
+  if (id === 'project' && report.answers.project !== value) for (const key of Object.keys(answers)) if (key.startsWith('detail-')) delete answers[key]
   if (Array.isArray(value)) for (const step of formSteps) for (const question of step.questions) {
     const missing = answers[question.id]
     if (question.excludesSelectedFrom === id && Array.isArray(missing)) answers[question.id] = missing.filter((item) => !value.includes(item))
   }
   return { ...report, answers }
 }
+
+/** Whether a question is required and still unanswered, from the schema's own rules (drives the asterisk and the jump to the missing answer). */
+export const requiredState = (question: Question, report: Report) => {
+  const value = report.answers[question.id]
+  const required = !!question.required
+  return { required, missing: required && (!answered(value) || (!!question.minLength && String(value).trim().length < question.minLength)) }
+}
+/** True when the user changed any of the project details in today's report. */
+export const hasDetailEdits = (report: Report) => Object.keys(report.answers).some((key) => key.startsWith('detail-'))
 
 /** "Yes, same crew": one tap confirms last report's crew (DD-11). */
 export const confirmSameCrew = (report: Report, lastCrew: CrewMember[]): Report => ({ ...report, crew: structuredClone(lastCrew), answers: { ...report.answers, 'same-crew': 'yes' } })

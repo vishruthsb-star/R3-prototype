@@ -3,7 +3,7 @@ import { categoryForHazardTitle, continueReason, hazardCategoryOptions, hazardFl
 import { hazardWhoOptions, reportStepTitles, urgencyOptions } from '../form/schema'
 import { useFormStore } from '../form/store'
 import type { HazardRecord } from '../form/types'
-import { ActionButton, BottomActionBar, ChipPicker, ChoiceList, FlagBanner, OptionList, PhotoPicker, QuestionCard, SegmentedAnswer, StepHeader, TextArea, ToggleTile, Card } from '../ui/components'
+import { ActionButton, BottomActionBar, Card, ChipPicker, ChoiceList, FlagBanner, OptionList, PhotoPicker, QuestionCard, RequiredLegend, SegmentedAnswer, StepHeader, TextArea, ToggleTile } from '../ui/components'
 
 // @screen Hazard record (new or edit) | Hazard record, Step 5 | DD-04, DD-05, DD-12, DD-13, DD-18, DD-19
 /**
@@ -22,23 +22,24 @@ export function HazardRecordScreen({ draft, isNew, onDraft, onCancel, onSaved, c
     <>
       <div className="steps-scroll">
         {commit ? <header><h1 data-screen-heading tabIndex={-1}>{title}</h1></header> : <StepHeader title={title} step={5} next={reportStepTitles[5]}/>}
+        <RequiredLegend/>
         <Card tone="info" role="group" label="Hazard record">
-          <QuestionCard label="Category">
-            <OptionList label="Category" options={hazardCategoryOptions} value={draft.category || undefined} onChange={(category) => change({ category })}/>
+          <QuestionCard label="Category" required missing={!draft.category}>
+            <OptionList label="Category" required options={hazardCategoryOptions} value={draft.category || undefined} onChange={(category) => change({ category })}/>
           </QuestionCard>
-          <Card><TextArea label="What and where" value={draft.whatWhere} onChange={(whatWhere) => change({ whatWhere })} helper="For example: Open floor tile near rack row 14"/></Card>
-          <QuestionCard label="How it is being handled">
+          <Card><TextArea label="What and where" required value={draft.whatWhere} onChange={(whatWhere) => change({ whatWhere })} helper="For example: Open floor tile near rack row 14"/></Card>
+          <QuestionCard label="How it is being handled" required missing={!draft.mitigationChips.length && !draft.mitigationText.trim()}>
             <ChipPicker chipsLabel="How it is being handled" options={area?.mitigationChips ?? []} values={draft.mitigationChips} onChange={(mitigationChips) => change({ mitigationChips })} text={draft.mitigationText} onTextChange={(mitigationText) => change({ mitigationText })}/>
           </QuestionCard>
-          <QuestionCard label="Can it be fully mitigated?">
-            <SegmentedAnswer hideNa label="Can it be fully mitigated?" value={draft.canMitigate} onChange={(canMitigate) => change({ canMitigate })}/>
+          <QuestionCard label="Can it be fully mitigated?" required missing={draft.canMitigate === 'unanswered' || draft.canMitigate === 'na'}>
+            <SegmentedAnswer hideNa required label="Can it be fully mitigated?" value={draft.canMitigate} onChange={(canMitigate) => change({ canMitigate })}/>
             {draft.canMitigate === 'no' && <FlagBanner heading="Flagged for review" text="Can't be fully mitigated"/>}
           </QuestionCard>
-          <QuestionCard label="Who was told?">
-            <ToggleTile label="Who was told?" options={hazardWhoOptions} values={draft.notified} onChange={(next) => change({ notified: toggleNotified(draft.notified, next) })}/>
+          <QuestionCard label="Who was told?" required missing={!draft.notified.length}>
+            <ToggleTile required label="Who was told?" options={hazardWhoOptions} values={draft.notified} onChange={(next) => change({ notified: toggleNotified(draft.notified, next) })}/>
           </QuestionCard>
-          <QuestionCard label="Urgency">
-            <ChoiceList label="Urgency" className="ui-option hazard-urgency" choices={urgencyOptions.map((option) => ({ value: option.value, label: option.value, description: option.description }))} value={draft.urgency === 'unanswered' ? undefined : draft.urgency} onChange={(urgency) => change({ urgency: urgency as HazardRecord['urgency'] })}/>
+          <QuestionCard label="Urgency" required missing={draft.urgency === 'unanswered'}>
+            <ChoiceList required label="Urgency" className="ui-option hazard-urgency" choices={urgencyOptions.map((option) => ({ value: option.value, label: option.value, description: option.description }))} value={draft.urgency === 'unanswered' ? undefined : draft.urgency} onChange={(urgency) => change({ urgency: urgency as HazardRecord['urgency'] })}/>
             {draft.urgency === 'Immediate danger' && <FlagBanner heading="Flagged for review" text="Immediate danger"/>}
           </QuestionCard>
           <Card><PhotoPicker value={draft.photoDataURL} onChange={(photoDataURL) => change({ photoDataURL })}/></Card>

@@ -1,9 +1,15 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
-export const STORAGE_KEY = 'site-safety-final-v1'
 /** The bare app at any width. At the root URL a desktop window shows the iPhone frame instead. */
 export const BARE = './?showcase=0'
+
+/** The app keeps its state in memory only (a reload starts fresh by design). In development it exposes a hook for these specs. */
+type Hook = { load: (patch: Record<string, unknown>, route: string) => void; state: () => { today: Record<string, unknown> & { answers: Record<string, unknown>; hazards: unknown[]; pendingTasks: unknown[]; flagAcknowledgement: string }; resume: unknown; profile: { role: string } } }
+declare global { interface Window { __r3?: Hook } }
+/** The current in-memory state of the app. */
+export const stored = (page: Page) => page.evaluate(() => window.__r3!.state())
+const appReady = async (page: Page) => { await page.locator('h1').first().waitFor(); await page.waitForFunction(() => !!window.__r3) }
 
 export interface Seed {
   /** Steps 1-4 answered. Default true. */
@@ -23,11 +29,11 @@ export interface Seed {
   resume?: Record<string, unknown> | null
 }
 
-/** Builds a stored state from the app's own modules (served by the dev server), then reloads. */
+/** Builds a state from the app's own modules (served by the dev server) and loads it into the running app. */
 export async function seed(page: Page, opts: Seed = {}) {
   await page.goto(BARE)
-  await page.waitForFunction((key) => !!localStorage.getItem(key), STORAGE_KEY)
-  await page.evaluate(async ({ key, o }) => {
+  await appReady(page)
+  await page.evaluate(async (o) => {
     const logic = await import('/R3-prototype/src/form/logic.ts')
     const mock = await import('/R3-prototype/src/form/mockData.ts')
     const schema = await import('/R3-prototype/src/form/schema.ts')
@@ -46,23 +52,16 @@ export async function seed(page: Page, opts: Seed = {}) {
     }
     if (o.hazard) r = logic.saveHazard(r, { ...logic.blankHazard('Access and walkways'), whatWhere: 'Open floor tile near rack row 14', mitigationText: 'Taped off', canMitigate: 'yes', notified: ['My lead'], urgency: 'Immediate danger' })
     if (o.submit) { r = { ...r, certification: 'yes', flagAcknowledgement: 'yes' }; r = logic.submitReport(r) }
-    const saved = JSON.parse(localStorage.getItem(key)!)
-    saved.state.today = r
-    saved.state.resume = o.resume ?? null
-    saved.state.update = null
-    if (o.role) saved.state.profile.role = o.role
-    localStorage.setItem(key, JSON.stringify(saved))
-  }, { key: STORAGE_KEY, o: opts })
-  await page.reload()
-  await page.locator('h1').first().waitFor()
+    const hook = window.__r3!
+    const profile = { ...hook.state().profile, ...(o.role ? { role: o.role } : {}) }
+    hook.load({ today: r, resume: o.resume ?? null, update: null, profile }, o.resume ? 'step' : 'home')
+  }, opts)
+  await appReady(page)
 }
 
 export async function scenario(page: Page, name: string) {
-  await page.goto(BARE)
-  await page.evaluate(() => localStorage.clear())
   await page.goto(`./?scenario=${name}&showcase=0`)
-  await page.locator('h1').first().waitFor()
-  await page.waitForFunction((key) => !!localStorage.getItem(key), STORAGE_KEY)
+  await appReady(page)
 }
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
@@ -121,3 +120,12 @@ export async function audit(page: Page, label: string, skipRules: string[] = [])
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 export const radio = (page: Page, name: string | RegExp) => page.getByRole('radio', typeof name === 'string' ? { name, exact: true } : { name })
+
+/** Leaves a report screen with the top-left Back link until the bottom navigation is back (it is hidden inside a report). */
+export async function goHome(page: Page) {
+  for (let i = 0; i < 20; i++) {
+    if (await page.getByRole('navigation', { name: 'Primary navigation' }).count()) return
+    const home = page.getByRole('button', { name: 'Back to home' })
+    await (await home.count() ? home : page.getByRole('button', { name: 'Back', exact: true }).first()).click()
+  }
+}
