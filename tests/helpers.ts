@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
 export const STORAGE_KEY = 'site-safety-final-v1'
+/** The bare app at any width. At the root URL a desktop window shows the iPhone frame instead. */
+export const BARE = './?showcase=0'
 
 export interface Seed {
   /** Steps 1-4 answered. Default true. */
@@ -23,7 +25,7 @@ export interface Seed {
 
 /** Builds a stored state from the app's own modules (served by the dev server), then reloads. */
 export async function seed(page: Page, opts: Seed = {}) {
-  await page.goto('./')
+  await page.goto(BARE)
   await page.waitForFunction((key) => !!localStorage.getItem(key), STORAGE_KEY)
   await page.evaluate(async ({ key, o }) => {
     const logic = await import('/R3-prototype/src/form/logic.ts')
@@ -56,9 +58,9 @@ export async function seed(page: Page, opts: Seed = {}) {
 }
 
 export async function scenario(page: Page, name: string) {
-  await page.goto('./')
+  await page.goto(BARE)
   await page.evaluate(() => localStorage.clear())
-  await page.goto(`./?scenario=${name}`)
+  await page.goto(`./?scenario=${name}&showcase=0`)
   await page.locator('h1').first().waitFor()
   await page.waitForFunction((key) => !!localStorage.getItem(key), STORAGE_KEY)
 }

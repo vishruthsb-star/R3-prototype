@@ -65,6 +65,10 @@ export default function ReportSteps({ onExit, onSubmitted }: { onExit: () => voi
     add: () => { setNotice(null); here('add-person', 1) },
   }
 
+  // @screen Step 1: Site and project | Step 1 | DD-04, DD-05, DD-08, DD-17, DD-19, DD-22
+  // @screen Step 2: Crew on site today | Step 2 | DD-04, DD-05, DD-08, DD-11, DD-17, DD-18
+  // @screen Step 3: Plan of the day | Step 3 | DD-04, DD-05, DD-08, DD-10, DD-12, DD-17, DD-19
+  // @screen Step 4: PPE | Step 4 | DD-04, DD-05, DD-08, DD-09, DD-17, DD-19
   let body
   if (screen === 'add-person') {
     body = <AddPerson report={today} onAdd={addPerson} onBack={() => here('step', 1)}/>

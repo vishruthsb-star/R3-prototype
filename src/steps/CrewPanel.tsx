@@ -54,6 +54,7 @@ export function CrewPanel({ question, report, actions }: { question: Question; r
   )
 }
 
+// @screen Add person (DLB directory and someone outside DLB) | Step 2 | DD-05, DD-11, DD-17, DD-18
 /** The Add person screen: search the DLB directory, or add someone outside DLB. */
 export function AddPerson({ report, onAdd, onBack, plain = false }: { report: Report; onAdd: (person: CrewMember) => void; onBack: () => void; /** Update report: a plain heading instead of the step header. */ plain?: boolean }) {
   const [query, setQuery] = useState('')

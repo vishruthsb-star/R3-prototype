@@ -45,6 +45,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   )
 
   // ---- What changed?
+  // @screen Update: What changed? | Update | DD-05, DD-16
   if (session.kind === 'menu') {
     const open = unresolvedHazards(today).length > 0
     const tasks = openTasks(today).length > 0
@@ -64,6 +65,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   const index = session.index ?? 0
 
   // ---- Save update (every path ends here)
+  // @screen Update: Save update (summary, new flags, acknowledgment) | Update | DD-16, DD-18, DD-19
   if (stage === 'save') {
     const final = kind === 'resolve' && session.resolveId ? resolveHazard(draft, session.resolveId, session.note ?? '') : kind === 'task' && session.taskId ? completeTask(draft, session.taskId) : draft
     const summary = updateSummary(kind, today, final, session)
@@ -103,6 +105,8 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   }
 
   // ---- Work area changed
+  // @screen Update: new work area | Update | DD-05, DD-16
+  // @screen Update: quick re-check (one question per screen) | Update | DD-04, DD-05, DD-16, DD-19
   if (kind === 'area' && stage === 'pick') {
     const current = String(today.answers['work-area'] ?? '')
     return screen('New work area', 'Where are you working now?', <OptionList label="New work area" options={workAreaQuestion.options ?? []} value={session.area} onChange={(area) => set({ area })}/>, {
@@ -126,6 +130,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   }
 
   // ---- Found a new hazard
+  // @screen Update: new hazard (hazard record) | Update | DD-13, DD-16
   if (kind === 'hazard') {
     const hazard = session.hazard ?? blankHazard('')
     return (
@@ -137,6 +142,8 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   }
 
   // ---- A hazard was resolved
+  // @screen Update: which hazard was resolved | Update | DD-05, DD-16
+  // @screen Update: resolution note | Update | DD-05, DD-12, DD-16
   if (kind === 'resolve' && stage === 'pick') {
     const hazards = unresolvedHazards(draft)
     return screen('Which hazard was resolved?', undefined, (
@@ -151,6 +158,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   }
 
   // ---- Crew changed
+  // @screen Update: crew changed (and add person) | Update | DD-05, DD-11, DD-16
   if (kind === 'crew' && stage === 'add') {
     return (
       <main className="steps ui" ref={root}>
@@ -169,6 +177,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   }
 
   // ---- Plan changed
+  // @screen Update: plan changed | Update | DD-05, DD-10, DD-12, DD-16
   if (kind === 'plan') {
     const text = String(draft.answers['plan-of-day'] ?? '')
     const unmet = unmetRequirements({ ...draft, answers: { ...draft.answers, 'plan-of-day': text } }, 'plan').filter((item) => item.startsWith('Plan of the day'))
@@ -179,6 +188,7 @@ export default function UpdateFlow({ onExit, onSaved }: { onExit: () => void; on
   }
 
   // ---- Complete pending task
+  // @screen Update: pending task (arc flash pre-entry, four parts) | Update | DD-05, DD-16, DD-19
   if (kind === 'task' && stage === 'pick') {
     const tasks = openTasks(draft)
     return screen('Which task?', undefined, (

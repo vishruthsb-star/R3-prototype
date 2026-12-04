@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "docs:trace": "node scripts/traceability.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

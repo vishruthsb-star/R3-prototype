@@ -1,4 +1,4 @@
-import type { CrewMember, Profile, Project, Report } from './types'
+import type { CrewMember, HazardRecord, Profile, Project, Report, Version } from './types'
 
 export const demoProfile: Profile = { id: 'john', fullName: 'John Briggs', company: 'DLB Associates', email: 'jbriggs@dlbassociates.com', role: 'Field worker', trade: 'Electrical', department: 'Field Services', defaultSites: ['Data Center Site A', 'Data Center Site B'], signedUp: true }
 export const sites = ['Data Center Site A', 'Data Center Site B']
@@ -14,4 +14,29 @@ const localISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pad
 /** The last `count` working days before today, newest first. */
 const workdays = (count: number) => { const days: string[] = []; const d = new Date(); while (days.length < count) { d.setDate(d.getDate() - 1); if (d.getDay() !== 0 && d.getDay() !== 6) days.push(localISO(d)) } return days }
 export const emptyReport = (date = localISO(new Date())): Report => ({ id: crypto.randomUUID(), date, status: 'draft', answers: {}, crew: [], competentPeople: {}, hazards: [], pendingTasks: [], versions: [], comments: '', certification: 'unanswered', flagAcknowledgement: 'unanswered', askLeadReview: false, photos: [] })
-export const previousReports: Report[] = [0, 1, 2, 3, 4].map((_, index) => { const report = emptyReport(workdays(5)[index]); report.status = 'submitted'; report.crew = lastCrew; report.answers = { site: 'Data Center Site A', project: 'Hall B Fit-out', 'work-area': 'Hall B · Level 1', 'work-type': 'Installation', 'plan-of-day': 'Install cable tray in Hall B' }; report.hazards = [{ id: `historic-${index}`, category: index % 2 ? 'Electrical and stored energy' : 'Access and walkways', whatWhere: index % 2 ? 'Temporary power connection at Hall B switchgear' : 'Loose floor tile near rack row 14', mitigationChips: ['Barriers'], mitigationText: 'Area marked and lead notified.', canMitigate: 'yes', notified: ['My lead'], urgency: 'Routine concern' }]; report.versions = Array.from({ length: (index % 3) + 1 }, (_, v) => ({ number: v + 1, timestamp: `${report.date}T0${8 + v}:30:00`, summary: v ? 'Updated mitigation' : 'Morning report submitted', changes: v ? ['Updated mitigation'] : ['Report submitted'], snapshot: structuredClone(report) })); return report })
+/**
+ * Five previous working days, newest first. Every report has at least two versions so "what changed during the day" always has an answer:
+ * Version 1 the morning submit, Version 2 a work-area change, and on alternate days a Version 3 that resolves the morning hazard.
+ */
+export const previousReports: Report[] = workdays(5).map((date, index) => {
+  const hazard: HazardRecord = {
+    id: `historic-${index}`, category: index % 2 ? 'Electrical and stored energy' : 'Access and walkways',
+    whatWhere: index % 2 ? 'Temporary power connection at Hall B switchgear' : 'Loose floor tile near rack row 14',
+    mitigationChips: ['Barriers'], mitigationText: 'Area marked and lead notified.', canMitigate: 'yes', notified: ['My lead'], urgency: 'Routine concern',
+  }
+  const report = emptyReport(date)
+  report.status = 'submitted'
+  report.crew = lastCrew
+  report.answers = { site: 'Data Center Site A', project: 'Hall B Fit-out', 'work-area': 'Hall B · Level 1', 'work-type': 'Installation', 'plan-of-day': 'Install cable tray in Hall B' }
+  report.hazards = [hazard]
+  const snapshot = () => ({ ...structuredClone(report), versions: [] })
+  const versions: Version[] = [{ number: 1, timestamp: `${date}T08:30:00`, summary: 'Morning report submitted', changes: ['Report submitted'], snapshot: snapshot() }]
+  report.answers['work-area'] = 'Hall B · Level 2'
+  versions.push({ number: 2, timestamp: `${date}T10:48:00`, summary: 'Work area changed: Hall B · Level 2', changes: ['Work area changed: Hall B · Level 2'], snapshot: snapshot() })
+  if (index % 2 === 0) {
+    report.hazards = [{ ...hazard, resolved: true, resolutionNote: 'Repaired', resolvedAt: `${date}T14:05:00` }]
+    versions.push({ number: 3, timestamp: `${date}T14:05:00`, summary: `Hazard resolved: ${hazard.whatWhere}`, changes: [`Hazard resolved: ${hazard.whatWhere}`], snapshot: snapshot() })
+  }
+  report.versions = versions
+  return report
+})

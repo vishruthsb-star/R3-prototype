@@ -44,6 +44,7 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
     return <CategoryScreen category={category} notice={notice} onNotice={setNotice} onBack={() => view.fromReview ? onReview() : toOverview()} onDone={() => view.fromReview ? onReview('Saved') : toOverview('Saved')} onAdd={() => openRecord(category.id, 'category')} onEdit={(hazard) => openRecord(category.id, 'category', hazard)}/>
   }
 
+  // @screen Step 5: Walk the area (overview) | Step 5 | DD-01, DD-05, DD-06, DD-07, DD-17, DD-18
   const areas = walkAreasFor(profile.trade)
   const remaining = areasRemaining(today, profile.trade)
   const skippable = observerSkippable(today, profile.trade)
@@ -83,6 +84,7 @@ export default function WalkArea({ onBack, onReview }: { onBack: () => void; onR
   )
 }
 
+// @screen Step 5: Walk the area (one category) | Step 5, Step 5F | DD-01, DD-02, DD-04, DD-05, DD-08, DD-12, DD-14, DD-18, DD-19
 function CategoryScreen({ category, notice, onNotice, onBack, onDone, onAdd, onEdit }: { category: WalkCategory; notice: string | null; onNotice: (text: string) => void; onBack: () => void; onDone: () => void; onAdd: () => void; onEdit: (hazard: HazardRecord) => void }) {
   const { today, setToday } = useFormStore()
   const [inspection, setInspection] = useState(false)

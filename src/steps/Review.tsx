@@ -10,6 +10,7 @@ function Agree({ text, on, onChange }: { text: string; on: boolean; onChange: (o
   return <div className="step-none"><ToggleTile label={text} options={[text]} values={on ? [text] : []} onChange={(next) => onChange(next.length > 0)}/></div>
 }
 
+// @screen Step 6: Review and submit | Step 6, Review | DD-04, DD-08, DD-15, DD-17, DD-18, DD-19
 /** Step 6. Every section with its status and an Edit that goes straight there; flags, notes, certification, Submit. */
 export default function Review({ notice, onBack, onEdit, onSubmitted }: { notice: string | null; onBack: () => void; onEdit: (sectionId: string) => void; onSubmitted: () => void }) {
   const { today, setToday, setResume, profile } = useFormStore()

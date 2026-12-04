@@ -52,6 +52,8 @@ function Timeline({ report }: { report: Report }) {
   )
 }
 
+// @screen Today's report (after submit) | Submitted | DD-15, DD-16, DD-18, DD-19
+// @screen Past report (read only, with timeline) | Reports | DD-16, DD-21
 /** Today's report (editable via Update report) or a past report (readOnly). */
 export default function ReportView({ report, readOnly = false, notice, title, onUpdate, onApprove, onBack }: { report: Report; readOnly?: boolean; notice?: string | null; title: string; onUpdate?: () => void; onApprove?: () => void; onBack?: () => void }) {
   const flags = computeFlags(report)

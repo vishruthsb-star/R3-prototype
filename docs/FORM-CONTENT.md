@@ -61,7 +61,7 @@ Mock project values for Hall B Fit-out: Client "Northwind Cloud", Location "Buil
 | Is client contact on site or available? | Yes / No | yes | [DLB] `hazardWhen: No` (informational flag, not stop work) |
 | Were team/crew assignments given? | Yes / No | yes | [DLB] `hazardWhen: No` |
 | Have you reviewed the scope of work / work plan? | Yes / No | yes | [DLB] `hazardWhen: No` |
-| Work area | option list: Hall B · Level 1, Hall B · Level 2, Hall A · Level 1, Roof, Exterior yard [MOCK] | yes | [RESEARCH] |
+| Work area | option list: Hall B · Level 1, Hall B · Level 2, Hall A · Level 1, Hall A · Level 2, Roof, Exterior yard [MOCK] | yes | [RESEARCH] |
 | Work type | option list: Installation, Maintenance, Commissioning, Testing, Observation only | yes | [RESEARCH] |
 | Plan of the day | text with tappable example starters ("Install cable tray…", "Pull and terminate feeders…", "Functional testing of…") | yes, min 10 characters | [DLB] + [RESEARCH: DD-12]. Starts EMPTY. Helper: "If the plan changes later, use Update report." |
 

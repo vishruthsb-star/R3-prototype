@@ -1,6 +1,7 @@
 import { useFormStore } from '../form/store'
 import { longDate } from './dates'
 
+// @screen Reports (today, then previous reports) | Reports | DD-20, DD-21
 /** Reports tab (DD-20, DD-21): history only. It never starts a new report. */
 export default function ReportsList({ onOpenToday, onOpenPast }: { onOpenToday: () => void; onOpenPast: (id: string) => void }) {
   const { today, history } = useFormStore()

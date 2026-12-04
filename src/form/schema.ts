@@ -54,7 +54,7 @@ export const formSteps: FormStep[] = [
     // [DLB]
     { id: 'scope-reviewed', label: 'Have you reviewed the scope of work / work plan?', answerType: 'yesNo', hazardWhen: 'no', required: true },
     // [RESEARCH] [MOCK]
-    { id: 'work-area', label: 'Work area', answerType: 'option', options: ['Hall B · Level 1', 'Hall B · Level 2', 'Hall A · Level 1', 'Roof', 'Exterior yard'], required: true },
+    { id: 'work-area', label: 'Work area', answerType: 'option', options: ['Hall B · Level 1', 'Hall B · Level 2', 'Hall A · Level 1', 'Hall A · Level 2', 'Roof', 'Exterior yard'], required: true },
     // [RESEARCH]
     { id: 'work-type', label: 'Work type', answerType: 'option', options: ['Installation', 'Maintenance', 'Commissioning', 'Testing', 'Observation only'], required: true },
     // [DLB] [RESEARCH: DD-12]

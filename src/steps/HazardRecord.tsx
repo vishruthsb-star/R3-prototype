@@ -5,6 +5,7 @@ import { useFormStore } from '../form/store'
 import type { HazardRecord } from '../form/types'
 import { BottomActionBar, ChipPicker, ChoiceList, FlagBanner, OptionList, PhotoPicker, QuestionCard, SegmentedAnswer, StepHeader, TextArea, ToggleTile } from '../ui/components'
 
+// @screen Hazard record (new or edit) | Hazard record, Step 5 | DD-04, DD-05, DD-12, DD-13, DD-18, DD-19
 /**
  * One hazard per screen (DD-13). The draft lives in the stored resume pointer, so it survives a reload.
  * Urgency is a hypothesis from one walkthrough expert: to validate with ai2io.
